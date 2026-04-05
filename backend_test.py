@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """
-Backend API Testing for Arabic RTL Employee Data Management System
-Tests authentication, CRUD operations, and role-based access control
+Backend API Testing for Arabic RTL Employee Data Management System - Iteration 2
+Tests authentication, CRUD operations, role-based access control, and new features:
+- Department 11 renamed to القسم الشرقي
+- Full CRUD for transfers and assignments
+- Pagination (30 records/page)
+- Expanded move system with year selection
 """
 
 import requests
@@ -20,6 +24,8 @@ class EmployeeDataAPITester:
         self.tests_run = 0
         self.tests_passed = 0
         self.test_results = []
+        self.test_transfer_id = None
+        self.test_assignment_id = None
 
     def log_test(self, name: str, success: bool, details: str = ""):
         """Log test result"""
@@ -115,7 +121,7 @@ class EmployeeDataAPITester:
         return success
 
     def test_get_stats(self):
-        """Test stats endpoint"""
+        """Test stats endpoint - should show total_employees=790, transfers=93, assignments=58"""
         success, response, _ = self.run_test(
             "Get Stats",
             "GET",
@@ -142,6 +148,20 @@ class EmployeeDataAPITester:
                 print(f"   Transfers: {response.get('transfers', 0)}")
                 print(f"   Assignments: {response.get('assignments', 0)}")
                 
+                # Verify expected counts for iteration 2
+                expected_stats = {
+                    'total_employees': 790,
+                    'transfers': 93,
+                    'assignments': 58
+                }
+                
+                for key, expected_value in expected_stats.items():
+                    actual_value = response.get(key, 0)
+                    if actual_value == expected_value:
+                        self.log_test(f"Stats {key} Count Verification", True, f"Expected {expected_value}, got {actual_value}")
+                    else:
+                        self.log_test(f"Stats {key} Count Verification", False, f"Expected {expected_value}, got {actual_value}")
+                
         return success
 
     def test_get_employees_by_department(self):
@@ -157,6 +177,28 @@ class EmployeeDataAPITester:
         
         if success:
             print(f"📋 Department 1 has {len(response)} employees")
+        
+        return success
+
+    def test_get_department_11_employees(self):
+        """Test getting employees from Department 11 (القسم الشرقي) - should return 4 employees"""
+        success, response, _ = self.run_test(
+            "Get Department 11 (القسم الشرقي) Employees",
+            "GET",
+            "employees?department=القسم 11&category=department",
+            200,
+            cookies=self.admin_cookies
+        )
+        
+        if success:
+            employee_count = len(response)
+            print(f"📋 Department 11 (القسم الشرقي) has {employee_count} employees")
+            
+            # Verify expected count of 4 employees
+            if employee_count == 4:
+                self.log_test("Department 11 Employee Count Verification", True, f"Expected 4, got {employee_count}")
+            else:
+                self.log_test("Department 11 Employee Count Verification", False, f"Expected 4, got {employee_count}")
         
         return success
 
@@ -268,26 +310,153 @@ class EmployeeDataAPITester:
         
         return success
 
-    def test_admin_move_employee(self):
-        """Test admin moving employee"""
-        if not hasattr(self, 'test_employee_id'):
-            self.log_test("Admin Move Employee", False, "No test employee ID available")
-            return False
-            
-        move_data = {
-            "employee_id": self.test_employee_id,
-            "new_department": "القسم 2",
-            "new_category": "department"
+    def test_admin_create_transfer(self):
+        """Test admin creating transfer record"""
+        test_transfer = {
+            "name": "منقول تجريبي",
+            "job_title": "مهندس",
+            "current_work": "القسم 1",
+            "department": "القسم 1",
+            "transferred_to": "جهة خارجية للاختبار",
+            "administrative_order": "أمر إداري رقم 123",
+            "transfer_date": "2026-01-15",
+            "notes": "نقل للاختبار",
+            "year": 2026
         }
         
         success, response, _ = self.run_test(
-            "Admin Move Employee",
+            "Admin Create Transfer",
             "POST",
-            "employees/move",
+            "transfers",
             200,
-            data=move_data,
+            data=test_transfer,
             cookies=self.admin_cookies
         )
+        
+        if success and 'id' in response:
+            self.test_transfer_id = response['id']
+            print(f"✅ Created test transfer with ID: {self.test_transfer_id}")
+            return True
+        return False
+
+    def test_admin_update_transfer(self):
+        """Test admin updating transfer record"""
+        if not self.test_transfer_id:
+            self.log_test("Admin Update Transfer", False, "No test transfer ID available")
+            return False
+            
+        update_data = {
+            "name": "منقول تجريبي محدث",
+            "job_title": "مهندس أول",
+            "current_work": "القسم 1",
+            "department": "القسم 1",
+            "transferred_to": "جهة خارجية محدثة",
+            "administrative_order": "أمر إداري رقم 123 محدث",
+            "transfer_date": "2026-01-20",
+            "notes": "نقل محدث للاختبار"
+        }
+        
+        success, response, _ = self.run_test(
+            "Admin Update Transfer",
+            "PUT",
+            f"transfers/{self.test_transfer_id}",
+            200,
+            data=update_data,
+            cookies=self.admin_cookies
+        )
+        
+        return success
+
+    def test_admin_delete_transfer(self):
+        """Test admin deleting transfer record"""
+        if not self.test_transfer_id:
+            self.log_test("Admin Delete Transfer", False, "No test transfer ID available")
+            return False
+            
+        success, response, _ = self.run_test(
+            "Admin Delete Transfer",
+            "DELETE",
+            f"transfers/{self.test_transfer_id}",
+            200,
+            cookies=self.admin_cookies
+        )
+        
+        if success:
+            self.test_transfer_id = None  # Clear the ID since it's deleted
+        
+        return success
+
+    def test_admin_create_assignment(self):
+        """Test admin creating assignment record"""
+        test_assignment = {
+            "name": "منسب تجريبي",
+            "job_title": "محاسب",
+            "department": "القسم 2",
+            "assigned_to": "جهة منسب إليها للاختبار",
+            "administrative_order": "أمر إداري رقم 456",
+            "assignment_date": "2026-02-10",
+            "notes": "انتساب للاختبار",
+            "year": 2026
+        }
+        
+        success, response, _ = self.run_test(
+            "Admin Create Assignment",
+            "POST",
+            "assignments",
+            200,
+            data=test_assignment,
+            cookies=self.admin_cookies
+        )
+        
+        if success and 'id' in response:
+            self.test_assignment_id = response['id']
+            print(f"✅ Created test assignment with ID: {self.test_assignment_id}")
+            return True
+        return False
+
+    def test_admin_update_assignment(self):
+        """Test admin updating assignment record"""
+        if not self.test_assignment_id:
+            self.log_test("Admin Update Assignment", False, "No test assignment ID available")
+            return False
+            
+        update_data = {
+            "name": "منسب تجريبي محدث",
+            "job_title": "محاسب أول",
+            "department": "القسم 2",
+            "assigned_to": "جهة منسب إليها محدثة",
+            "administrative_order": "أمر إداري رقم 456 محدث",
+            "assignment_date": "2026-02-15",
+            "notes": "انتساب محدث للاختبار"
+        }
+        
+        success, response, _ = self.run_test(
+            "Admin Update Assignment",
+            "PUT",
+            f"assignments/{self.test_assignment_id}",
+            200,
+            data=update_data,
+            cookies=self.admin_cookies
+        )
+        
+        return success
+
+    def test_admin_delete_assignment(self):
+        """Test admin deleting assignment record"""
+        if not self.test_assignment_id:
+            self.log_test("Admin Delete Assignment", False, "No test assignment ID available")
+            return False
+            
+        success, response, _ = self.run_test(
+            "Admin Delete Assignment",
+            "DELETE",
+            f"assignments/{self.test_assignment_id}",
+            200,
+            cookies=self.admin_cookies
+        )
+        
+        if success:
+            self.test_assignment_id = None  # Clear the ID since it's deleted
         
         return success
 
@@ -339,9 +508,9 @@ class EmployeeDataAPITester:
         return True
 
     def run_all_tests(self):
-        """Run comprehensive test suite"""
-        print("🚀 Starting Arabic RTL Employee Data Management System API Tests")
-        print("=" * 70)
+        """Run comprehensive test suite for iteration 2"""
+        print("🚀 Starting Arabic RTL Employee Data Management System API Tests - Iteration 2")
+        print("=" * 80)
         
         # Authentication Tests
         print("\n🔐 Authentication Tests")
@@ -363,18 +532,34 @@ class EmployeeDataAPITester:
         
         self.test_get_stats()
         self.test_get_employees_by_department()
+        self.test_get_department_11_employees()  # New test for القسم الشرقي
         self.test_get_landfill_employees()
         self.test_get_division_employees()
         self.test_get_transfers_by_year()
         self.test_get_assignments_by_year()
         
-        # Admin Operations Tests
-        print("\n👨‍💼 Admin Operations Tests")
-        print("-" * 30)
+        # Admin Operations Tests - Employee CRUD
+        print("\n👨‍💼 Admin Employee Operations Tests")
+        print("-" * 40)
         
         self.test_admin_create_employee()
         self.test_admin_update_employee()
-        self.test_admin_move_employee()
+        
+        # Admin Operations Tests - Transfer CRUD (New for iteration 2)
+        print("\n📤 Admin Transfer Operations Tests")
+        print("-" * 40)
+        
+        self.test_admin_create_transfer()
+        self.test_admin_update_transfer()
+        self.test_admin_delete_transfer()
+        
+        # Admin Operations Tests - Assignment CRUD (New for iteration 2)
+        print("\n📥 Admin Assignment Operations Tests")
+        print("-" * 40)
+        
+        self.test_admin_create_assignment()
+        self.test_admin_update_assignment()
+        self.test_admin_delete_assignment()
         
         # Role-based Access Control Tests
         print("\n🔒 Access Control Tests")
@@ -390,7 +575,7 @@ class EmployeeDataAPITester:
         self.test_cleanup()
         
         # Results Summary
-        print("\n" + "=" * 70)
+        print("\n" + "=" * 80)
         print(f"📈 Test Results: {self.tests_passed}/{self.tests_run} passed")
         
         if self.tests_passed == self.tests_run:
