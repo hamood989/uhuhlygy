@@ -1,0 +1,70 @@
+{
+  "theme": "LIGHT",
+  "archetype": "1 (Organic & Earthy - Governmental Variant)",
+  "design_philosophy": "A highly functional, data-dense, professional RTL dashboard for environmental HR management. Prioritizes data readability, fast CRUD operations, and clear government hierarchy using Earthy/Organic colors (Greens, Grays).",
+  "typography": {
+    "primary_font": "Cairo, sans-serif",
+    "secondary_font": "Tajawal, sans-serif",
+    "heading_styles": "font-cairo font-bold tracking-tight text-slate-900",
+    "body_styles": "font-tajawal text-base text-slate-700 leading-relaxed",
+    "instructions": "Use 'Cairo' for all headings and metrics. Use 'Tajawal' for body text, table data, and forms. Ensure these fonts are loaded via Google Fonts or locally."
+  },
+  "colors": {
+    "primary": "#047857",
+    "primary_hover": "#065f46",
+    "secondary": "#10b981",
+    "background": "#f8fafc",
+    "surface": "#ffffff",
+    "sidebar_bg": "#064e3b",
+    "sidebar_text": "#ecfdf5",
+    "text_main": "#0f172a",
+    "text_muted": "#475569",
+    "border": "#e2e8f0",
+    "success": "#059669",
+    "danger": "#e11d48",
+    "warning": "#d97706"
+  },
+  "layout_and_spacing": {
+    "direction": "RTL",
+    "sidebar": "Fixed on the right side. Width 280px (w-72). Deep green background (bg-emerald-900) with white/emerald-100 text for high contrast.",
+    "topbar": "Sticky top bar with user profile, role badge (Admin/User), and breadcrumbs. bg-white border-b border-slate-200.",
+    "main_content": "Padding p-6 or p-8. Max-width constraints on very large screens.",
+    "rtl_rules": "CRITICAL: Use Tailwind logical properties: 'ms-', 'me-', 'ps-', 'pe-', 'text-start', 'text-end', 'border-s', 'border-e' instead of left/right utilities to ensure native RTL support."
+  },
+  "components": {
+    "cards": "Subtle roundness (rounded-lg), 1px border (border-slate-200), flat background (bg-white), subtle shadow on hover (hover:shadow-md transition-shadow).",
+    "tables": "Dense rows. Header text-xs font-bold text-slate-500 uppercase tracking-wider. Use Shadcn Table. Zebra striping or clear bottom borders for readability. Must include pagination and search filters.",
+    "buttons": "Primary: bg-emerald-700 hover:bg-emerald-800 text-white. Secondary: bg-white border border-slate-300 text-slate-700 hover:bg-slate-50.",
+    "forms": "Use Shadcn inputs. Labels must be right-aligned (text-start in RTL). Generous spacing between fields (gap-4 or gap-6).",
+    "charts": "Use Recharts. Use organic greens and grays for data visualization. Do not use 3D charts, stick to clean 2D."
+  },
+  "media": {
+    "images": [
+      {
+        "category": "logo",
+        "url": "https://customer-assets.emergentagent.com/job_5bf0238a-ab23-4c6d-ad2e-bf3a118b1985/artifacts/xmnkqocg_%D8%B4%D8%B9%D8%A7%D8%B1%20%D8%A7%D9%84%D9%85%D9%88%D9%82%D8%B9%20%D8%A7%D9%84%D8%A7%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A.png",
+        "description": "Official Logo of the Environment Division (شعبة البيئة). Use in the Login screen and top of the Sidebar."
+      }
+    ],
+    "backgrounds": "Use CSS-based subtle patterns (like grid or dots) for the login screen background to maintain the 'intranet' offline requirement, rather than heavy external images."
+  },
+  "interactions": {
+    "hover_states": "All clickable elements must have clear hover states (color darken or background change).",
+    "focus_states": "Use ring-2 ring-emerald-500/50 for accessibility focus rings.",
+    "transitions": "Use 'transition-all duration-200 ease-in-out' for buttons and cards."
+  },
+  "testing": {
+    "rules": "All interactive and key informational elements MUST include a 'data-testid' attribute (kebab-case, role-based). Example: data-testid='login-submit-button', data-testid='sidebar-employees-link'."
+  },
+  "instructions_to_main_agent": [
+    "Ensure HTML 'dir' attribute is set to 'rtl'.",
+    "Use Tailwind logical properties (e.g., ms-4 instead of ml-4) for margins, padding, text-alignment, and positioning.",
+    "Build the UI prioritizing data density and clarity, as this is an HR management system.",
+    "Implement a robust layout with a right-hand sidebar for navigation across the 12 departments, sanitary landfill, and staff.",
+    "Use standard Shadcn UI components but adapt them for RTL (ensure icons inside inputs or buttons are placed correctly using logical properties).",
+    "The login page should be centered, professional, featuring the provided logo prominently, with CSS-based styling (no external heavy background images).",
+    "Create placeholders/mockups for the Dashboard Statistics (KPI cards), Employee Data Tables, and Transfer UI.",
+    "Generate .js files (not .tsx) as per the project environment.",
+    "Use lucide-react for icons, keeping them consistent and professional."
+  ]
+}
