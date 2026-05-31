@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import Layout from '../components/Layout';
+import PageHeader, { THEMES } from '../components/PageHeader';
 import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { toast } from 'sonner';
-import { Upload, Download, FileSpreadsheet, RotateCcw, FileJson } from 'lucide-react';
+import { Upload, Download, FileSpreadsheet, RotateCcw, FileJson, DatabaseBackup } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -109,7 +110,12 @@ const ImportExcel = () => {
   return (
     <Layout>
       <div className="max-w-4xl mx-auto space-y-6" data-testid="import-page">
-        <h1 className="text-3xl font-bold text-slate-900">استيراد ونسخ احتياطي للبيانات</h1>
+        <PageHeader
+          title="استيراد ونسخ احتياطي للبيانات"
+          subtitle="استيراد بيانات من Excel، تصدير نسخ احتياطية، أو استعادة البيانات"
+          icon={DatabaseBackup}
+          gradient={THEMES.slate}
+        />
 
         {/* Import Excel Section */}
         <Card className="p-6 border-slate-200 shadow-sm">

@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import Layout from '../components/Layout';
+import PageHeader, { getDepartmentTheme } from '../components/PageHeader';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card } from '../components/ui/card';
@@ -10,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from '../components/ui/label';
 import { Textarea } from '../components/ui/textarea';
 import { toast } from 'sonner';
-import { Plus, Search, Edit, Trash2, Printer, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Printer, ArrowRight, ChevronLeft, ChevronRight, Building2 } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -258,55 +259,56 @@ const DepartmentView = () => {
   return (
     <Layout>
       <div className="space-y-6" data-testid="department-view">
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 no-print">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">{getDepartmentDisplayName()}</h1>
-            <p className="text-slate-600 mt-1">عدد الموظفين: {filteredEmployees.length}</p>
-          </div>
-          <div className="flex gap-3">
-            <Button onClick={handlePrint} className="bg-slate-700 hover:bg-slate-800 text-white shadow-sm" data-testid="print-button">
-              <Printer className="h-4 w-4 ms-2" />
-              طباعة
-            </Button>
-            {user?.role === 'admin' && (
-              <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button className="bg-emerald-700 hover:bg-emerald-800" data-testid="add-employee-button">
-                    <Plus className="h-4 w-4 ms-2" />
-                    إضافة موظف
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>إضافة موظف جديد</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4">
-                    <div>
-                      <Label>الاسم الكامل</Label>
-                      <Input value={newEmployee.name} onChange={(e) => setNewEmployee({ ...newEmployee, name: e.target.value })} data-testid="add-employee-name-input" />
-                    </div>
-                    <div>
-                      <Label>العنوان الوظيفي</Label>
-                      <Input value={newEmployee.job_title} onChange={(e) => setNewEmployee({ ...newEmployee, job_title: e.target.value })} data-testid="add-employee-jobtitle-input" />
-                    </div>
-                    <div>
-                      <Label>العمل الحالي</Label>
-                      <Input value={newEmployee.current_work} onChange={(e) => setNewEmployee({ ...newEmployee, current_work: e.target.value })} data-testid="add-employee-currentwork-input" />
-                    </div>
-                    <div>
-                      <Label>الملاحظات</Label>
-                      <Textarea value={newEmployee.notes} onChange={(e) => setNewEmployee({ ...newEmployee, notes: e.target.value })} rows={4} data-testid="add-employee-notes-input" />
-                    </div>
-                    <Button onClick={handleAddEmployee} className="w-full bg-emerald-700 hover:bg-emerald-800" data-testid="add-employee-submit-button">
-                      إضافة
+        <PageHeader
+          title={getDepartmentDisplayName()}
+          subtitle={`عدد الموظفين: ${filteredEmployees.length}`}
+          icon={Building2}
+          gradient={getDepartmentTheme(id)}
+          actions={
+            <>
+              <Button onClick={handlePrint} className="bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur-sm shadow-sm" data-testid="print-button">
+                <Printer className="h-4 w-4 ms-2" />
+                طباعة
+              </Button>
+              {user?.role === 'admin' && (
+                <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button className="bg-white text-emerald-800 hover:bg-emerald-50 shadow-sm" data-testid="add-employee-button">
+                      <Plus className="h-4 w-4 ms-2" />
+                      إضافة موظف
                     </Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            )}
-          </div>
-        </div>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>إضافة موظف جديد</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div>
+                        <Label>الاسم الكامل</Label>
+                        <Input value={newEmployee.name} onChange={(e) => setNewEmployee({ ...newEmployee, name: e.target.value })} data-testid="add-employee-name-input" />
+                      </div>
+                      <div>
+                        <Label>العنوان الوظيفي</Label>
+                        <Input value={newEmployee.job_title} onChange={(e) => setNewEmployee({ ...newEmployee, job_title: e.target.value })} data-testid="add-employee-jobtitle-input" />
+                      </div>
+                      <div>
+                        <Label>العمل الحالي</Label>
+                        <Input value={newEmployee.current_work} onChange={(e) => setNewEmployee({ ...newEmployee, current_work: e.target.value })} data-testid="add-employee-currentwork-input" />
+                      </div>
+                      <div>
+                        <Label>الملاحظات</Label>
+                        <Textarea value={newEmployee.notes} onChange={(e) => setNewEmployee({ ...newEmployee, notes: e.target.value })} rows={4} data-testid="add-employee-notes-input" />
+                      </div>
+                      <Button onClick={handleAddEmployee} className="w-full bg-emerald-700 hover:bg-emerald-800" data-testid="add-employee-submit-button">
+                        إضافة
+                      </Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              )}
+            </>
+          }
+        />
 
         {/* Search */}
         <div className="no-print">
@@ -324,24 +326,24 @@ const DepartmentView = () => {
         </div>
 
         {/* Table */}
-        <Card className="border-slate-200 print-area">
+        <Card className="border-slate-200 print-area overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-slate-50 border-b border-slate-200">
+              <thead className="bg-gradient-to-l from-slate-100 to-slate-50 border-b-2 border-slate-200">
                 <tr>
-                  <th className="px-4 py-3 text-start text-xs font-bold text-slate-700 uppercase w-12">ت</th>
-                  <th className="px-4 py-3 text-start text-xs font-bold text-slate-700 uppercase">الاسم الكامل</th>
-                  <th className="px-4 py-3 text-start text-xs font-bold text-slate-700 uppercase">العنوان الوظيفي</th>
-                  <th className="px-4 py-3 text-start text-xs font-bold text-slate-700 uppercase">العمل الحالي</th>
-                  <th className="px-4 py-3 text-start text-xs font-bold text-slate-700 uppercase min-w-[200px]">الملاحظات</th>
+                  <th className="px-4 py-3.5 text-start text-xs font-bold text-slate-700 uppercase w-12">ت</th>
+                  <th className="px-4 py-3.5 text-start text-xs font-bold text-slate-700 uppercase">الاسم الكامل</th>
+                  <th className="px-4 py-3.5 text-start text-xs font-bold text-slate-700 uppercase">العنوان الوظيفي</th>
+                  <th className="px-4 py-3.5 text-start text-xs font-bold text-slate-700 uppercase">العمل الحالي</th>
+                  <th className="px-4 py-3.5 text-start text-xs font-bold text-slate-700 uppercase min-w-[200px]">الملاحظات</th>
                   {user?.role === 'admin' && (
-                    <th className="px-4 py-3 text-start text-xs font-bold text-slate-700 uppercase no-print w-36">العمليات</th>
+                    <th className="px-4 py-3.5 text-start text-xs font-bold text-slate-700 uppercase no-print w-36">العمليات</th>
                   )}
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-slate-200">
+              <tbody className="bg-white divide-y divide-slate-100">
                 {paginatedEmployees.map((employee, index) => (
-                  <tr key={employee.id} className="hover:bg-slate-50" data-testid={`employee-row-${index}`}>
+                  <tr key={employee.id} className={`hover:bg-emerald-50/40 transition-colors ${index % 2 === 1 ? 'bg-slate-50/50' : ''}`} data-testid={`employee-row-${index}`}>
                     <td className="px-4 py-3 text-sm text-slate-900">{(currentPage - 1) * PAGE_SIZE + index + 1}</td>
                     <td className="px-4 py-3 text-sm font-medium text-slate-900">{employee.name}</td>
                     <td className="px-4 py-3 text-sm text-slate-700">{employee.job_title}</td>

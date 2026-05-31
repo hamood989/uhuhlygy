@@ -2,11 +2,12 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import Layout from '../components/Layout';
+import PageHeader, { THEMES } from '../components/PageHeader';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card } from '../components/ui/card';
 import { toast } from 'sonner';
-import { Search, Printer, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Printer, ChevronLeft, ChevronRight, Briefcase } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 const PAGE_SIZE = 30;
@@ -69,15 +70,17 @@ const DivisionStaff = () => {
   return (
     <Layout>
       <div className="space-y-6" data-testid="division-staff">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 no-print">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">كادر شعبة البيئة</h1>
-            <p className="text-slate-600 mt-1">عدد الموظفين: {filteredEmployees.length}</p>
-          </div>
-          <Button onClick={handlePrint} className="bg-slate-700 hover:bg-slate-800 text-white shadow-sm" data-testid="print-button">
-            <Printer className="h-4 w-4 ms-2" />طباعة
-          </Button>
-        </div>
+        <PageHeader
+          title="كادر شعبة البيئة"
+          subtitle={`عدد الموظفين: ${filteredEmployees.length}`}
+          icon={Briefcase}
+          gradient={THEMES.blue}
+          actions={
+            <Button onClick={handlePrint} className="bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur-sm shadow-sm" data-testid="print-button">
+              <Printer className="h-4 w-4 ms-2" />طباعة
+            </Button>
+          }
+        />
 
         <div className="no-print">
           <div className="relative max-w-md">
@@ -86,21 +89,21 @@ const DivisionStaff = () => {
           </div>
         </div>
 
-        <Card className="border-slate-200 print-area">
+        <Card className="border-slate-200 print-area overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-slate-50 border-b border-slate-200">
+              <thead className="bg-gradient-to-l from-slate-100 to-slate-50 border-b-2 border-slate-200">
                 <tr>
-                  <th className="px-4 py-3 text-start text-xs font-bold text-slate-700 w-12">ت</th>
-                  <th className="px-4 py-3 text-start text-xs font-bold text-slate-700">الاسم الكامل</th>
-                  <th className="px-4 py-3 text-start text-xs font-bold text-slate-700">العنوان الوظيفي</th>
-                  <th className="px-4 py-3 text-start text-xs font-bold text-slate-700">العمل الحالي</th>
-                  <th className="px-4 py-3 text-start text-xs font-bold text-slate-700 min-w-[200px]">الملاحظات</th>
+                  <th className="px-4 py-3.5 text-start text-xs font-bold text-slate-700 w-12">ت</th>
+                  <th className="px-4 py-3.5 text-start text-xs font-bold text-slate-700">الاسم الكامل</th>
+                  <th className="px-4 py-3.5 text-start text-xs font-bold text-slate-700">العنوان الوظيفي</th>
+                  <th className="px-4 py-3.5 text-start text-xs font-bold text-slate-700">العمل الحالي</th>
+                  <th className="px-4 py-3.5 text-start text-xs font-bold text-slate-700 min-w-[200px]">الملاحظات</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-slate-200">
+              <tbody className="bg-white divide-y divide-slate-100">
                 {paginatedEmployees.map((employee, index) => (
-                  <tr key={employee.id} className="hover:bg-slate-50" data-testid={`employee-row-${index}`}>
+                  <tr key={employee.id} className={`hover:bg-blue-50/40 transition-colors ${index % 2 === 1 ? 'bg-slate-50/50' : ''}`} data-testid={`employee-row-${index}`}>
                     <td className="px-4 py-3 text-sm text-slate-900">{(currentPage - 1) * PAGE_SIZE + index + 1}</td>
                     <td className="px-4 py-3 text-sm font-medium text-slate-900">{employee.name}</td>
                     <td className="px-4 py-3 text-sm text-slate-700">{employee.job_title}</td>

@@ -1,12 +1,19 @@
 import React from 'react';
 import Layout from '../components/Layout';
+import PageHeader, { THEMES } from '../components/PageHeader';
 import { Card } from '../components/ui/card';
+import { Info } from 'lucide-react';
 
 const About = () => {
   return (
     <Layout>
       <div className="max-w-4xl mx-auto space-y-6" data-testid="about-page">
-        <h1 className="text-3xl font-bold text-slate-900">عن النظام</h1>
+        <PageHeader
+          title="عن النظام"
+          subtitle="معلومات حول منصة إدارة بيانات شعبة البيئة"
+          icon={Info}
+          gradient={THEMES.emerald}
+        />
 
         <Card className="p-8 border-slate-200">
           <div className="space-y-6">

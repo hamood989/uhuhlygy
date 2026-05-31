@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import Layout from '../components/Layout';
+import PageHeader, { THEMES } from '../components/PageHeader';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card } from '../components/ui/card';
@@ -10,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from '../components/ui/label';
 import { Textarea } from '../components/ui/textarea';
 import { toast } from 'sonner';
-import { Plus, Search, Edit, Trash2, Printer, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Printer, ChevronLeft, ChevronRight, UserPlus } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 const PAGE_SIZE = 30;
@@ -135,39 +136,41 @@ const Assignments = () => {
   return (
     <Layout>
       <div className="space-y-6" data-testid="assignments-page">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 no-print">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">المنسبين - {year}</h1>
-            <p className="text-slate-600 mt-1">عدد السجلات: {filteredAssignments.length}</p>
-          </div>
-          <div className="flex gap-3">
-            <Button onClick={handlePrint} className="bg-slate-700 hover:bg-slate-800 text-white shadow-sm" data-testid="print-button">
-              <Printer className="h-4 w-4 ms-2" />طباعة
-            </Button>
-            {user?.role === 'admin' && (
-              <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button className="bg-emerald-700 hover:bg-emerald-800" data-testid="add-assignment-button">
-                    <Plus className="h-4 w-4 ms-2" />إضافة سجل
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-lg">
-                  <DialogHeader><DialogTitle>إضافة منسب جديد</DialogTitle></DialogHeader>
-                  <div className="space-y-3 max-h-[60vh] overflow-y-auto pe-2">
-                    <div><Label>الاسم</Label><Input value={newRecord.name} onChange={(e) => setNewRecord({ ...newRecord, name: e.target.value })} data-testid="add-name-input" /></div>
-                    <div><Label>العنوان الوظيفي</Label><Input value={newRecord.job_title} onChange={(e) => setNewRecord({ ...newRecord, job_title: e.target.value })} /></div>
-                    <div><Label>القسم</Label><Input value={newRecord.department} onChange={(e) => setNewRecord({ ...newRecord, department: e.target.value })} /></div>
-                    <div><Label>الجهة المنسب إليها</Label><Input value={newRecord.assigned_to} onChange={(e) => setNewRecord({ ...newRecord, assigned_to: e.target.value })} /></div>
-                    <div><Label>الأمر الإداري</Label><Input value={newRecord.administrative_order} onChange={(e) => setNewRecord({ ...newRecord, administrative_order: e.target.value })} /></div>
-                    <div><Label>التاريخ</Label><Input type="date" value={newRecord.assignment_date} onChange={(e) => setNewRecord({ ...newRecord, assignment_date: e.target.value })} /></div>
-                    <div><Label>الملاحظات</Label><Textarea value={newRecord.notes} onChange={(e) => setNewRecord({ ...newRecord, notes: e.target.value })} rows={3} /></div>
-                    <Button onClick={handleAdd} className="w-full bg-emerald-700 hover:bg-emerald-800">إضافة</Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            )}
-          </div>
-        </div>
+        <PageHeader
+          title={`المنسبين - ${year}`}
+          subtitle={`عدد السجلات: ${filteredAssignments.length}`}
+          icon={UserPlus}
+          gradient={THEMES.rose}
+          actions={
+            <>
+              <Button onClick={handlePrint} className="bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur-sm shadow-sm" data-testid="print-button">
+                <Printer className="h-4 w-4 ms-2" />طباعة
+              </Button>
+              {user?.role === 'admin' && (
+                <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button className="bg-white text-rose-800 hover:bg-rose-50 shadow-sm" data-testid="add-assignment-button">
+                      <Plus className="h-4 w-4 ms-2" />إضافة سجل
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-lg">
+                    <DialogHeader><DialogTitle>إضافة منسب جديد</DialogTitle></DialogHeader>
+                    <div className="space-y-3 max-h-[60vh] overflow-y-auto pe-2">
+                      <div><Label>الاسم</Label><Input value={newRecord.name} onChange={(e) => setNewRecord({ ...newRecord, name: e.target.value })} data-testid="add-name-input" /></div>
+                      <div><Label>العنوان الوظيفي</Label><Input value={newRecord.job_title} onChange={(e) => setNewRecord({ ...newRecord, job_title: e.target.value })} /></div>
+                      <div><Label>القسم</Label><Input value={newRecord.department} onChange={(e) => setNewRecord({ ...newRecord, department: e.target.value })} /></div>
+                      <div><Label>الجهة المنسب إليها</Label><Input value={newRecord.assigned_to} onChange={(e) => setNewRecord({ ...newRecord, assigned_to: e.target.value })} /></div>
+                      <div><Label>الأمر الإداري</Label><Input value={newRecord.administrative_order} onChange={(e) => setNewRecord({ ...newRecord, administrative_order: e.target.value })} /></div>
+                      <div><Label>التاريخ</Label><Input type="date" value={newRecord.assignment_date} onChange={(e) => setNewRecord({ ...newRecord, assignment_date: e.target.value })} /></div>
+                      <div><Label>الملاحظات</Label><Textarea value={newRecord.notes} onChange={(e) => setNewRecord({ ...newRecord, notes: e.target.value })} rows={3} /></div>
+                      <Button onClick={handleAdd} className="w-full bg-rose-700 hover:bg-rose-800">إضافة</Button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              )}
+            </>
+          }
+        />
 
         <div className="no-print">
           <div className="relative max-w-md">
@@ -176,27 +179,27 @@ const Assignments = () => {
           </div>
         </div>
 
-        <Card className="border-slate-200 print-area">
+        <Card className="border-slate-200 print-area overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-slate-50 border-b border-slate-200">
+              <thead className="bg-gradient-to-l from-rose-100/70 to-slate-50 border-b-2 border-rose-200">
                 <tr>
-                  <th className="px-3 py-3 text-start text-xs font-bold text-slate-700 w-10">ت</th>
-                  <th className="px-3 py-3 text-start text-xs font-bold text-slate-700">الاسم</th>
-                  <th className="px-3 py-3 text-start text-xs font-bold text-slate-700">العنوان الوظيفي</th>
-                  <th className="px-3 py-3 text-start text-xs font-bold text-slate-700">القسم</th>
-                  <th className="px-3 py-3 text-start text-xs font-bold text-slate-700">الجهة المنسب إليها</th>
-                  <th className="px-3 py-3 text-start text-xs font-bold text-slate-700">الأمر الإداري</th>
-                  <th className="px-3 py-3 text-start text-xs font-bold text-slate-700 min-w-[120px]">التاريخ</th>
-                  <th className="px-3 py-3 text-start text-xs font-bold text-slate-700 min-w-[150px]">الملاحظات</th>
+                  <th className="px-3 py-3.5 text-start text-xs font-bold text-slate-700 w-10">ت</th>
+                  <th className="px-3 py-3.5 text-start text-xs font-bold text-slate-700">الاسم</th>
+                  <th className="px-3 py-3.5 text-start text-xs font-bold text-slate-700">العنوان الوظيفي</th>
+                  <th className="px-3 py-3.5 text-start text-xs font-bold text-slate-700">القسم</th>
+                  <th className="px-3 py-3.5 text-start text-xs font-bold text-slate-700">الجهة المنسب إليها</th>
+                  <th className="px-3 py-3.5 text-start text-xs font-bold text-slate-700">الأمر الإداري</th>
+                  <th className="px-3 py-3.5 text-start text-xs font-bold text-slate-700 min-w-[120px]">التاريخ</th>
+                  <th className="px-3 py-3.5 text-start text-xs font-bold text-slate-700 min-w-[150px]">الملاحظات</th>
                   {user?.role === 'admin' && (
-                    <th className="px-3 py-3 text-start text-xs font-bold text-slate-700 no-print w-24">العمليات</th>
+                    <th className="px-3 py-3.5 text-start text-xs font-bold text-slate-700 no-print w-24">العمليات</th>
                   )}
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-slate-200">
+              <tbody className="bg-white divide-y divide-slate-100">
                 {paginatedAssignments.map((assignment, index) => (
-                  <tr key={assignment.id} className="hover:bg-slate-50" data-testid={`assignment-row-${index}`}>
+                  <tr key={assignment.id} className={`hover:bg-rose-50/40 transition-colors ${index % 2 === 1 ? 'bg-slate-50/50' : ''}`} data-testid={`assignment-row-${index}`}>
                     <td className="px-3 py-3 text-sm text-slate-900">{(currentPage - 1) * PAGE_SIZE + index + 1}</td>
                     <td className="px-3 py-3 text-sm font-medium text-slate-900 whitespace-nowrap">{assignment.name}</td>
                     <td className="px-3 py-3 text-sm text-slate-700">{assignment.job_title}</td>

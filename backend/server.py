@@ -278,6 +278,27 @@ async def logout(response: Response):
     response.delete_cookie(key="access_token", path="/")
     return {"message": "تم تسجيل الخروج بنجاح"}
 
+# ===== Global Search Route =====
+@api_router.get("/search")
+async def global_search(q: str, current_user: dict = Depends(get_current_user)):
+    """Search across employees, transfers, and assignments by name or job_title."""
+    if not q or len(q.strip()) < 2:
+        return {"employees": [], "transfers": [], "assignments": []}
+    
+    regex = {"$regex": q.strip(), "$options": "i"}
+    name_or_job = {"$or": [{"name": regex}, {"job_title": regex}]}
+    
+    employees = await db.employees.find(name_or_job, {"_id": 0}).to_list(100)
+    transfers = await db.transfers.find(name_or_job, {"_id": 0}).to_list(100)
+    assignments = await db.assignments.find(name_or_job, {"_id": 0}).to_list(100)
+    
+    return {
+        "employees": employees,
+        "transfers": transfers,
+        "assignments": assignments,
+        "total": len(employees) + len(transfers) + len(assignments)
+    }
+
 # ===== Stats Route =====
 @api_router.get("/stats")
 async def get_stats(current_user: dict = Depends(get_current_user)):

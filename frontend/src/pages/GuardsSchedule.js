@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import Layout from '../components/Layout';
+import PageHeader, { THEMES } from '../components/PageHeader';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card } from '../components/ui/card';
@@ -15,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../components/ui/select';
-import { Plus, Edit, Trash2, Printer, Search } from 'lucide-react';
+import { Plus, Edit, Trash2, Printer, Search, ShieldCheck } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -165,73 +166,68 @@ const GuardsSchedule = () => {
   return (
     <Layout>
       <div className="space-y-6" data-testid="guards-page">
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 no-print">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">جدول الحراس</h1>
-            <p className="text-slate-600 mt-1">إجمالي الحراس: {filteredGuards.length}</p>
-            {/* Legend */}
-            <div className="flex gap-4 mt-3 flex-wrap">
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-emerald-500"></span>
-                <span className="text-sm text-slate-600">نهاري</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-indigo-500"></span>
-                <span className="text-sm text-slate-600">مسائي</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded-full bg-amber-500"></span>
-                <span className="text-sm text-slate-600">شفت كامل</span>
-              </div>
-            </div>
-          </div>
-          <div className="flex gap-3">
-            <Button onClick={() => window.print()} className="bg-slate-700 hover:bg-slate-800 text-white shadow-sm" data-testid="print-button">
-              <Printer className="h-4 w-4 ms-2" />طباعة
-            </Button>
-            {user?.role === 'admin' && (
-              <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button className="bg-emerald-700 hover:bg-emerald-800" data-testid="add-guard-button">
-                    <Plus className="h-4 w-4 ms-2" />إضافة حارس
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
-                  <DialogHeader><DialogTitle>إضافة حارس جديد</DialogTitle></DialogHeader>
-                  <div className="space-y-4">
-                    <div>
-                      <Label>الاسم الكامل</Label>
-                      <Input value={newGuard.name} onChange={(e) => setNewGuard({ ...newGuard, name: e.target.value })} data-testid="add-guard-name" />
-                    </div>
-                    <div>
-                      <Label>القسم</Label>
-                      <Input value={newGuard.department} onChange={(e) => setNewGuard({ ...newGuard, department: e.target.value })} />
-                    </div>
-                    <div className="border-t pt-4">
-                      <Label className="text-base font-bold mb-3 block">توزيع الدوام</Label>
-                      <div className="grid grid-cols-2 gap-3">
-                        {DAYS.map(day => (
-                          <div key={day.key}>
-                            <Label className="text-sm">{day.label}</Label>
-                            <ShiftSelector
-                              value={newGuard.schedule[day.key]}
-                              onChange={(v) => setNewGuard({
-                                ...newGuard,
-                                schedule: { ...newGuard.schedule, [day.key]: v }
-                              })}
-                            />
-                          </div>
-                        ))}
+        <PageHeader
+          title="جدول الحراس"
+          subtitle={
+            <span className="flex flex-wrap gap-4 items-center">
+              <span>إجمالي الحراس: {filteredGuards.length}</span>
+              <span className="hidden sm:inline-flex items-center gap-3 text-xs">
+                <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-emerald-300"></span>نهاري</span>
+                <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-indigo-300"></span>مسائي</span>
+                <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-300"></span>شفت كامل</span>
+              </span>
+            </span>
+          }
+          icon={ShieldCheck}
+          gradient={THEMES.teal}
+          actions={
+            <>
+              <Button onClick={() => window.print()} className="bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur-sm shadow-sm" data-testid="print-button">
+                <Printer className="h-4 w-4 ms-2" />طباعة
+              </Button>
+              {user?.role === 'admin' && (
+                <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button className="bg-white text-teal-800 hover:bg-teal-50 shadow-sm" data-testid="add-guard-button">
+                      <Plus className="h-4 w-4 ms-2" />إضافة حارس
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+                    <DialogHeader><DialogTitle>إضافة حارس جديد</DialogTitle></DialogHeader>
+                    <div className="space-y-4">
+                      <div>
+                        <Label>الاسم الكامل</Label>
+                        <Input value={newGuard.name} onChange={(e) => setNewGuard({ ...newGuard, name: e.target.value })} data-testid="add-guard-name" />
                       </div>
+                      <div>
+                        <Label>القسم</Label>
+                        <Input value={newGuard.department} onChange={(e) => setNewGuard({ ...newGuard, department: e.target.value })} />
+                      </div>
+                      <div className="border-t pt-4">
+                        <Label className="text-base font-bold mb-3 block">توزيع الدوام</Label>
+                        <div className="grid grid-cols-2 gap-3">
+                          {DAYS.map(day => (
+                            <div key={day.key}>
+                              <Label className="text-sm">{day.label}</Label>
+                              <ShiftSelector
+                                value={newGuard.schedule[day.key]}
+                                onChange={(v) => setNewGuard({
+                                  ...newGuard,
+                                  schedule: { ...newGuard.schedule, [day.key]: v }
+                                })}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      <Button onClick={handleAdd} className="w-full bg-teal-700 hover:bg-teal-800">إضافة</Button>
                     </div>
-                    <Button onClick={handleAdd} className="w-full bg-emerald-700 hover:bg-emerald-800">إضافة</Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            )}
-          </div>
-        </div>
+                  </DialogContent>
+                </Dialog>
+              )}
+            </>
+          }
+        />
 
         {/* Search */}
         <div className="no-print">
@@ -243,9 +239,9 @@ const GuardsSchedule = () => {
 
         {/* Tables by Department */}
         {Object.entries(groupedGuards).map(([dept, deptGuards]) => (
-          <Card key={dept} className="border-slate-200 print-area overflow-hidden">
-            <div className="bg-emerald-800 px-6 py-3">
-              <h2 className="text-lg font-bold text-white">{dept} ({deptGuards.length} حارس)</h2>
+          <Card key={dept} className="border-slate-200 print-area overflow-hidden shadow-sm">
+            <div className="bg-gradient-to-l from-teal-700 to-teal-600 px-6 py-3 shadow-inner">
+              <h2 className="text-lg font-bold text-white">{dept} <span className="text-teal-100 text-sm">({deptGuards.length} حارس)</span></h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full">
