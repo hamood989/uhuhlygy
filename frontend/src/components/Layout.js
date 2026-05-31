@@ -50,7 +50,7 @@ const Layout = ({ children }) => {
     { id: 'landfill', name: 'وحدة الطمر الصحي' }
   ];
 
-  const years = [2030, 2029, 2028, 2027, 2026];
+  const years = [2026, 2027, 2028, 2029, 2030];
 
   return (
     <div className="min-h-screen bg-slate-50 flex" dir="rtl">

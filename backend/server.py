@@ -16,6 +16,7 @@ import logging
 import bcrypt
 import jwt
 import openpyxl
+import xlsxwriter
 import io
 import json
 
@@ -566,22 +567,152 @@ async def import_excel(file: UploadFile = File(...), current_user: dict = Depend
 
 # ===== Backup Route =====
 @api_router.get("/export/backup")
-async def export_backup(current_user: dict = Depends(get_current_user)):
+async def export_backup(format: str = "json", current_user: dict = Depends(get_current_user)):
     if current_user["role"] != "admin":
         raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
     
     employees = await db.employees.find({}, {"_id": 0}).to_list(10000)
     transfers = await db.transfers.find({}, {"_id": 0}).to_list(10000)
     assignments = await db.assignments.find({}, {"_id": 0}).to_list(10000)
+    guards = await db.guards.find({}, {"_id": 0}).to_list(10000)
     
+    if format == "excel":
+        output = io.BytesIO()
+        workbook = xlsxwriter.Workbook(output)
+        
+        # Styles
+        header_fmt = workbook.add_format({
+            'bold': True, 'bg_color': '#047857', 'font_color': 'white',
+            'border': 1, 'align': 'right', 'font_size': 12
+        })
+        cell_fmt = workbook.add_format({'border': 1, 'align': 'right', 'text_wrap': True})
+        dept_fmt = workbook.add_format({
+            'bold': True, 'bg_color': '#f0fdf4', 'border': 1,
+            'align': 'right', 'font_size': 11
+        })
+        
+        # Group employees by department
+        dept_groups = {}
+        for emp in employees:
+            dept = emp.get("department", "غير محدد")
+            if dept not in dept_groups:
+                dept_groups[dept] = []
+            dept_groups[dept].append(emp)
+        
+        # Sheet: الموظفين
+        ws = workbook.add_worksheet("الموظفين")
+        ws.right_to_left()
+        ws.set_column(0, 0, 8)
+        ws.set_column(1, 1, 30)
+        ws.set_column(2, 2, 20)
+        ws.set_column(3, 3, 25)
+        ws.set_column(4, 4, 15)
+        ws.set_column(5, 5, 30)
+        
+        headers = ["ت", "الاسم الكامل", "العنوان الوظيفي", "العمل الحالي", "القسم", "الملاحظات"]
+        for col, h in enumerate(headers):
+            ws.write(0, col, h, header_fmt)
+        
+        row = 1
+        for dept_name in sorted(dept_groups.keys()):
+            ws.merge_range(row, 0, row, 5, dept_name, dept_fmt)
+            row += 1
+            for i, emp in enumerate(dept_groups[dept_name]):
+                ws.write(row, 0, i + 1, cell_fmt)
+                ws.write(row, 1, emp.get("name", ""), cell_fmt)
+                ws.write(row, 2, emp.get("job_title", ""), cell_fmt)
+                ws.write(row, 3, emp.get("current_work", ""), cell_fmt)
+                ws.write(row, 4, emp.get("department", ""), cell_fmt)
+                ws.write(row, 5, emp.get("notes", ""), cell_fmt)
+                row += 1
+        
+        # Sheet: المنقولين
+        ws2 = workbook.add_worksheet("المنقولين")
+        ws2.right_to_left()
+        ws2.set_column(0, 0, 8)
+        ws2.set_column(1, 7, 22)
+        t_headers = ["ت", "الاسم", "العنوان الوظيفي", "القسم", "الجهة المنقول إليها", "الأمر الإداري", "التاريخ", "الملاحظات"]
+        for col, h in enumerate(t_headers):
+            ws2.write(0, col, h, header_fmt)
+        for i, t in enumerate(transfers):
+            ws2.write(i+1, 0, i+1, cell_fmt)
+            ws2.write(i+1, 1, t.get("name",""), cell_fmt)
+            ws2.write(i+1, 2, t.get("job_title",""), cell_fmt)
+            ws2.write(i+1, 3, t.get("department",""), cell_fmt)
+            ws2.write(i+1, 4, t.get("transferred_to",""), cell_fmt)
+            ws2.write(i+1, 5, t.get("administrative_order",""), cell_fmt)
+            ws2.write(i+1, 6, t.get("transfer_date",""), cell_fmt)
+            ws2.write(i+1, 7, t.get("notes",""), cell_fmt)
+        
+        # Sheet: المنسبين
+        ws3 = workbook.add_worksheet("المنسبين")
+        ws3.right_to_left()
+        ws3.set_column(0, 0, 8)
+        ws3.set_column(1, 6, 22)
+        a_headers = ["ت", "الاسم", "العنوان الوظيفي", "القسم", "الجهة المنسب إليها", "الأمر الإداري", "التاريخ", "الملاحظات"]
+        for col, h in enumerate(a_headers):
+            ws3.write(0, col, h, header_fmt)
+        for i, a in enumerate(assignments):
+            ws3.write(i+1, 0, i+1, cell_fmt)
+            ws3.write(i+1, 1, a.get("name",""), cell_fmt)
+            ws3.write(i+1, 2, a.get("job_title",""), cell_fmt)
+            ws3.write(i+1, 3, a.get("department",""), cell_fmt)
+            ws3.write(i+1, 4, a.get("assigned_to",""), cell_fmt)
+            ws3.write(i+1, 5, a.get("administrative_order",""), cell_fmt)
+            ws3.write(i+1, 6, a.get("assignment_date",""), cell_fmt)
+            ws3.write(i+1, 7, a.get("notes",""), cell_fmt)
+        
+        workbook.close()
+        output.seek(0)
+        
+        from starlette.responses import StreamingResponse
+        return StreamingResponse(
+            output,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": "attachment; filename=backup.xlsx"}
+        )
+    
+    # Default: JSON
     backup_data = {
         "employees": employees,
         "transfers": transfers,
         "assignments": assignments,
+        "guards": guards,
         "backup_date": datetime.now(timezone.utc).isoformat()
     }
-    
     return backup_data
+
+# ===== Restore Backup Route =====
+@api_router.post("/import/restore")
+async def restore_backup(file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
+    try:
+        contents = await file.read()
+        data = json.loads(contents)
+        
+        restored = {}
+        if "employees" in data and data["employees"]:
+            await db.employees.delete_many({})
+            await db.employees.insert_many(data["employees"])
+            restored["employees"] = len(data["employees"])
+        if "transfers" in data and data["transfers"]:
+            await db.transfers.delete_many({})
+            await db.transfers.insert_many(data["transfers"])
+            restored["transfers"] = len(data["transfers"])
+        if "assignments" in data and data["assignments"]:
+            await db.assignments.delete_many({})
+            await db.assignments.insert_many(data["assignments"])
+            restored["assignments"] = len(data["assignments"])
+        if "guards" in data and data["guards"]:
+            await db.guards.delete_many({})
+            await db.guards.insert_many(data["guards"])
+            restored["guards"] = len(data["guards"])
+        
+        msg = "تم استعادة: " + "، ".join([f"{v} {k}" for k, v in restored.items()])
+        return {"message": msg}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"خطأ في استعادة النسخة: {str(e)}")
 
 # Include router
 app.include_router(api_router)

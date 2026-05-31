@@ -3,14 +3,14 @@ import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import Layout from '../components/Layout';
 import { Card } from '../components/ui/card';
-import { Users, Building2, Briefcase, ArrowRightLeft, UserPlus } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { Users, Building2, Briefcase, ArrowRightLeft, UserPlus, ShieldCheck } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const Dashboard = () => {
   const { user } = useAuth();
   const [stats, setStats] = useState(null);
+  const [guardsCount, setGuardsCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -19,12 +19,14 @@ const Dashboard = () => {
 
   const fetchStats = async () => {
     try {
-      const { data } = await axios.get(`${API_URL}/api/stats`, {
-        withCredentials: true
-      });
-      setStats(data);
+      const [statsRes, guardsRes] = await Promise.all([
+        axios.get(`${API_URL}/api/stats`, { withCredentials: true }),
+        axios.get(`${API_URL}/api/guards`, { withCredentials: true })
+      ]);
+      setStats(statsRes.data);
+      setGuardsCount(guardsRes.data.length);
     } catch (error) {
-      console.error('Error fetching stats:', error);
+      console.error('Error:', error);
     } finally {
       setLoading(false);
     }
@@ -34,115 +36,100 @@ const Dashboard = () => {
     return (
       <Layout>
         <div className="flex items-center justify-center h-96">
-          <div className="text-center">
-            <div className="inline-block h-12 w-12 animate-spin rounded-full border-4 border-solid border-emerald-600 border-e-transparent"></div>
-            <p className="mt-4 text-slate-600">جاري التحميل...</p>
-          </div>
+          <div className="inline-block h-12 w-12 animate-spin rounded-full border-4 border-solid border-emerald-600 border-e-transparent"></div>
         </div>
       </Layout>
     );
   }
 
-  const chartData = stats?.departments
-    ? Object.entries(stats.departments).map(([name, value]) => ({
-        name: name.replace('القسم ', 'قسم '),
-        عدد_الموظفين: value
-      }))
-    : [];
+  const statCards = [
+    { label: 'إجمالي الموظفين', value: stats?.total_employees || 0, icon: Users, bg: 'bg-emerald-600', iconBg: 'bg-emerald-500' },
+    { label: 'وحدة الطمر', value: stats?.landfill || 0, icon: Building2, bg: 'bg-amber-600', iconBg: 'bg-amber-500' },
+    { label: 'كادر الشعبة', value: stats?.division || 0, icon: Briefcase, bg: 'bg-sky-600', iconBg: 'bg-sky-500' },
+    { label: 'المنقولين', value: stats?.transfers || 0, icon: ArrowRightLeft, bg: 'bg-violet-600', iconBg: 'bg-violet-500' },
+    { label: 'المنسبين', value: stats?.assignments || 0, icon: UserPlus, bg: 'bg-rose-600', iconBg: 'bg-rose-500' },
+    { label: 'الحراس', value: guardsCount, icon: ShieldCheck, bg: 'bg-teal-600', iconBg: 'bg-teal-500' },
+  ];
+
+  const arabicNames = {
+    1: 'الأول', 2: 'الثاني', 3: 'الثالث', 4: 'الرابع', 5: 'الخامس',
+    6: 'السادس', 7: 'السابع', 8: 'الثامن', 9: 'التاسع', 10: 'العاشر',
+    11: 'الشرقي', 12: 'البلدي الثاني عشر'
+  };
 
   return (
     <Layout>
       <div className="space-y-8" data-testid="dashboard">
-        {/* Welcome Section */}
-        <div className="bg-gradient-to-l from-emerald-700 to-emerald-800 rounded-xl p-8 text-white shadow-lg">
-          <h1 className="text-3xl font-bold mb-2">مرحباً بك, {user?.username}</h1>
-          <p className="text-emerald-100">لوحة تحكم نظام إدارة بيانات شعبة البيئة</p>
+        {/* Welcome */}
+        <div className="relative overflow-hidden rounded-2xl p-8 text-white" style={{ background: 'linear-gradient(135deg, #064e3b 0%, #047857 50%, #059669 100%)' }}>
+          <div className="absolute top-0 left-0 w-40 h-40 bg-white/5 rounded-full -translate-x-10 -translate-y-10"></div>
+          <div className="absolute bottom-0 right-0 w-56 h-56 bg-white/5 rounded-full translate-x-16 translate-y-16"></div>
+          <div className="relative z-10">
+            <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: 'Cairo, sans-serif' }}>مرحباً بك، {user?.username}</h1>
+            <p className="text-emerald-200 text-lg">لوحة تحكم نظام إدارة بيانات شعبة البيئة</p>
+          </div>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-          <Card className="p-6 border-slate-200 hover:shadow-lg transition-shadow">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm text-slate-600 mb-1">إجمالي الموظفين</p>
-                <p className="text-3xl font-bold text-slate-900" data-testid="total-employees-count">{stats?.total_employees || 0}</p>
+        {/* Stats Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          {statCards.map((card) => (
+            <div key={card.label} className={`${card.bg} rounded-xl p-5 text-white shadow-lg hover:shadow-xl transition-all hover:-translate-y-0.5`}>
+              <div className={`${card.iconBg} w-10 h-10 rounded-lg flex items-center justify-center mb-3`}>
+                <card.icon className="h-5 w-5 text-white" />
               </div>
-              <div className="p-3 bg-emerald-100 rounded-lg">
-                <Users className="h-6 w-6 text-emerald-700" />
-              </div>
+              <p className="text-3xl font-bold">{card.value}</p>
+              <p className="text-white/80 text-sm mt-1">{card.label}</p>
             </div>
-          </Card>
-
-          <Card className="p-6 border-slate-200 hover:shadow-lg transition-shadow">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm text-slate-600 mb-1">وحدة الطمر</p>
-                <p className="text-3xl font-bold text-slate-900">{stats?.landfill || 0}</p>
-              </div>
-              <div className="p-3 bg-amber-100 rounded-lg">
-                <Building2 className="h-6 w-6 text-amber-700" />
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-6 border-slate-200 hover:shadow-lg transition-shadow">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm text-slate-600 mb-1">كادر الشعبة</p>
-                <p className="text-3xl font-bold text-slate-900">{stats?.division || 0}</p>
-              </div>
-              <div className="p-3 bg-blue-100 rounded-lg">
-                <Briefcase className="h-6 w-6 text-blue-700" />
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-6 border-slate-200 hover:shadow-lg transition-shadow">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm text-slate-600 mb-1">المنقولين</p>
-                <p className="text-3xl font-bold text-slate-900">{stats?.transfers || 0}</p>
-              </div>
-              <div className="p-3 bg-purple-100 rounded-lg">
-                <ArrowRightLeft className="h-6 w-6 text-purple-700" />
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-6 border-slate-200 hover:shadow-lg transition-shadow">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm text-slate-600 mb-1">المنسبين</p>
-                <p className="text-3xl font-bold text-slate-900">{stats?.assignments || 0}</p>
-              </div>
-              <div className="p-3 bg-cyan-100 rounded-lg">
-                <UserPlus className="h-6 w-6 text-cyan-700" />
-              </div>
-            </div>
-          </Card>
+          ))}
         </div>
 
-        {/* Chart */}
-        <Card className="p-6 border-slate-200">
-          <h2 className="text-xl font-bold text-slate-900 mb-6">توزيع الموظفين حسب الأقسام</h2>
-          <ResponsiveContainer width="100%" height={350}>
-            <BarChart data={chartData} dir="ltr">
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="name" stroke="#64748b" style={{ fontSize: '13px' }} />
-              <YAxis stroke="#64748b" style={{ fontSize: '13px' }} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#ffffff',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '8px',
-                  direction: 'rtl'
-                }}
-              />
-              <Legend wrapperStyle={{ direction: 'rtl' }} />
-              <Bar dataKey="عدد_الموظفين" fill="#047857" radius={[8, 8, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </Card>
+        {/* Departments Grid */}
+        <div>
+          <h2 className="text-xl font-bold text-slate-900 mb-4" style={{ fontFamily: 'Cairo, sans-serif' }}>الأقسام البلدية</h2>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+            {stats?.departments && Object.entries(stats.departments).map(([name, count]) => {
+              const num = parseInt(name.replace('القسم ', ''));
+              const displayName = arabicNames[num] || name;
+              return (
+                <Card key={name} className="p-4 border-slate-200 hover:border-emerald-300 hover:shadow-md transition-all cursor-default">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-slate-500">{num <= 12 ? `القسم ${displayName}` : name}</p>
+                      <p className="text-2xl font-bold text-slate-900">{count}</p>
+                    </div>
+                    <div className="w-10 h-10 bg-emerald-50 rounded-lg flex items-center justify-center">
+                      <span className="text-emerald-700 font-bold text-sm">{num}</span>
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+            {/* Landfill */}
+            <Card className="p-4 border-slate-200 hover:border-amber-300 hover:shadow-md transition-all">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-slate-500">وحدة الطمر الصحي</p>
+                  <p className="text-2xl font-bold text-slate-900">{stats?.landfill || 0}</p>
+                </div>
+                <div className="w-10 h-10 bg-amber-50 rounded-lg flex items-center justify-center">
+                  <Building2 className="h-5 w-5 text-amber-600" />
+                </div>
+              </div>
+            </Card>
+            {/* Division */}
+            <Card className="p-4 border-slate-200 hover:border-sky-300 hover:shadow-md transition-all">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-slate-500">كادر شعبة البيئة</p>
+                  <p className="text-2xl font-bold text-slate-900">{stats?.division || 0}</p>
+                </div>
+                <div className="w-10 h-10 bg-sky-50 rounded-lg flex items-center justify-center">
+                  <Briefcase className="h-5 w-5 text-sky-600" />
+                </div>
+              </div>
+            </Card>
+          </div>
+        </div>
       </div>
     </Layout>
   );
