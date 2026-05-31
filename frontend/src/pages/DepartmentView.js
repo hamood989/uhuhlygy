@@ -265,7 +265,7 @@ const DepartmentView = () => {
             <p className="text-slate-600 mt-1">عدد الموظفين: {filteredEmployees.length}</p>
           </div>
           <div className="flex gap-3">
-            <Button onClick={handlePrint} variant="outline" className="border-slate-300" data-testid="print-button">
+            <Button onClick={handlePrint} className="bg-slate-700 hover:bg-slate-800 text-white shadow-sm" data-testid="print-button">
               <Printer className="h-4 w-4 ms-2" />
               طباعة
             </Button>
@@ -349,14 +349,14 @@ const DepartmentView = () => {
                     <td className="px-4 py-3 text-sm text-slate-600 min-w-[200px]">{employee.notes || '-'}</td>
                     {user?.role === 'admin' && (
                       <td className="px-4 py-3 no-print">
-                        <div className="flex gap-1">
-                          <Button size="sm" variant="outline" className="h-8 w-8 p-0" onClick={() => { setSelectedEmployee({...employee}); setEditDialogOpen(true); }} data-testid={`edit-employee-${index}-button`}>
+                        <div className="flex gap-1.5">
+                          <Button size="sm" className="h-8 w-8 p-0 bg-sky-600 hover:bg-sky-700 text-white shadow-sm" onClick={() => { setSelectedEmployee({...employee}); setEditDialogOpen(true); }} data-testid={`edit-employee-${index}-button`} title="تعديل">
                             <Edit className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="sm" variant="outline" className="h-8 w-8 p-0" onClick={() => { setSelectedEmployee({...employee}); setMoveTarget(''); setMoveTransferTo(''); setMoveYear('2026'); setMoveDialogOpen(true); }} data-testid={`move-employee-${index}-button`}>
+                          <Button size="sm" className="h-8 w-8 p-0 bg-amber-500 hover:bg-amber-600 text-white shadow-sm" onClick={() => { setSelectedEmployee({...employee}); setMoveTarget(''); setMoveTransferTo(''); setMoveYear('2026'); setMoveDialogOpen(true); }} data-testid={`move-employee-${index}-button`} title="نقل">
                             <ArrowRight className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="sm" variant="outline" className="h-8 w-8 p-0 text-red-600 hover:text-red-700" onClick={() => handleDeleteEmployee(employee.id)} data-testid={`delete-employee-${index}-button`}>
+                          <Button size="sm" className="h-8 w-8 p-0 bg-red-600 hover:bg-red-700 text-white shadow-sm" onClick={() => handleDeleteEmployee(employee.id)} data-testid={`delete-employee-${index}-button`} title="حذف">
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>

@@ -187,7 +187,7 @@ const GuardsSchedule = () => {
             </div>
           </div>
           <div className="flex gap-3">
-            <Button onClick={() => window.print()} variant="outline" className="border-slate-300" data-testid="print-button">
+            <Button onClick={() => window.print()} className="bg-slate-700 hover:bg-slate-800 text-white shadow-sm" data-testid="print-button">
               <Printer className="h-4 w-4 ms-2" />طباعة
             </Button>
             {user?.role === 'admin' && (
@@ -285,11 +285,11 @@ const GuardsSchedule = () => {
                       })}
                       {user?.role === 'admin' && (
                         <td className="px-3 py-2.5 no-print">
-                          <div className="flex gap-1 justify-center">
-                            <Button size="sm" variant="outline" className="h-7 w-7 p-0" onClick={() => { setSelectedGuard({...guard}); setEditDialogOpen(true); }}>
+                          <div className="flex gap-1.5 justify-center">
+                            <Button size="sm" className="h-7 w-7 p-0 bg-sky-600 hover:bg-sky-700 text-white shadow-sm" onClick={() => { setSelectedGuard({...guard}); setEditDialogOpen(true); }} title="تعديل">
                               <Edit className="h-3 w-3" />
                             </Button>
-                            <Button size="sm" variant="outline" className="h-7 w-7 p-0 text-red-600" onClick={() => handleDelete(guard.id)}>
+                            <Button size="sm" className="h-7 w-7 p-0 bg-red-600 hover:bg-red-700 text-white shadow-sm" onClick={() => handleDelete(guard.id)} title="حذف">
                               <Trash2 className="h-3 w-3" />
                             </Button>
                           </div>

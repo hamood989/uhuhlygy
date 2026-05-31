@@ -376,12 +376,12 @@ async def move_employee(move_request: MoveEmployeeRequest, current_user: dict = 
     if current_user["role"] != "admin":
         raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
     
+    # Preserve current_work — only change department/category
     result = await db.employees.update_one(
         {"id": move_request.employee_id},
         {"$set": {
             "department": move_request.new_department,
-            "category": move_request.new_category,
-            "current_work": move_request.new_department
+            "category": move_request.new_category
         }}
     )
     

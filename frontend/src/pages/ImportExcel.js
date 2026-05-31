@@ -7,36 +7,28 @@ import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { toast } from 'sonner';
-import { Upload, Download, FileSpreadsheet } from 'lucide-react';
+import { Upload, Download, FileSpreadsheet, RotateCcw, FileJson } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const ImportExcel = () => {
   const { user } = useAuth();
   const [file, setFile] = useState(null);
+  const [restoreFile, setRestoreFile] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const [backing, setBacking] = useState(false);
-
-  const handleFileChange = (e) => {
-    setFile(e.target.files[0]);
-  };
+  const [restoring, setRestoring] = useState(false);
+  const [backingJson, setBackingJson] = useState(false);
+  const [backingExcel, setBackingExcel] = useState(false);
 
   const handleUpload = async () => {
-    if (!file) {
-      toast.error('يرجى اختيار ملف');
-      return;
-    }
-
+    if (!file) { toast.error('يرجى اختيار ملف'); return; }
     setUploading(true);
     const formData = new FormData();
     formData.append('file', file);
-
     try {
       const { data } = await axios.post(`${API_URL}/api/import/excel`, formData, {
         withCredentials: true,
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
+        headers: { 'Content-Type': 'multipart/form-data' }
       });
       toast.success(data.message);
       setFile(null);
@@ -47,13 +39,30 @@ const ImportExcel = () => {
     }
   };
 
-  const handleBackup = async () => {
-    setBacking(true);
+  const handleRestore = async () => {
+    if (!restoreFile) { toast.error('يرجى اختيار ملف النسخة الاحتياطية'); return; }
+    if (!window.confirm('سيتم استبدال جميع البيانات الحالية بمحتوى النسخة الاحتياطية. هل أنت متأكد؟')) return;
+    setRestoring(true);
+    const formData = new FormData();
+    formData.append('file', restoreFile);
     try {
-      const { data } = await axios.get(`${API_URL}/api/export/backup`, {
-        withCredentials: true
+      const { data } = await axios.post(`${API_URL}/api/import/restore`, formData, {
+        withCredentials: true,
+        headers: { 'Content-Type': 'multipart/form-data' }
       });
+      toast.success(data.message);
+      setRestoreFile(null);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'حدث خطأ في الاستعادة');
+    } finally {
+      setRestoring(false);
+    }
+  };
 
+  const handleBackupJson = async () => {
+    setBackingJson(true);
+    try {
+      const { data } = await axios.get(`${API_URL}/api/export/backup`, { withCredentials: true });
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -63,12 +72,37 @@ const ImportExcel = () => {
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
-
-      toast.success('تم تصدير النسخة الاحتياطية بنجاح');
+      toast.success('تم تصدير النسخة الاحتياطية بصيغة JSON');
     } catch (error) {
       toast.error('حدث خطأ في التصدير');
     } finally {
-      setBacking(false);
+      setBackingJson(false);
+    }
+  };
+
+  const handleBackupExcel = async () => {
+    setBackingExcel(true);
+    try {
+      const response = await axios.get(`${API_URL}/api/export/backup?format=excel`, {
+        withCredentials: true,
+        responseType: 'blob'
+      });
+      const blob = new Blob([response.data], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup_${new Date().toISOString().split('T')[0]}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast.success('تم تصدير النسخة الاحتياطية بصيغة Excel مرتبة حسب القسم');
+    } catch (error) {
+      toast.error('حدث خطأ في تصدير Excel');
+    } finally {
+      setBackingExcel(false);
     }
   };
 
@@ -77,15 +111,15 @@ const ImportExcel = () => {
       <div className="max-w-4xl mx-auto space-y-6" data-testid="import-page">
         <h1 className="text-3xl font-bold text-slate-900">استيراد ونسخ احتياطي للبيانات</h1>
 
-        {/* Import Section */}
-        <Card className="p-6 border-slate-200">
+        {/* Import Excel Section */}
+        <Card className="p-6 border-slate-200 shadow-sm">
           <div className="flex items-start gap-4 mb-6">
             <div className="p-3 bg-emerald-100 rounded-lg">
               <Upload className="h-6 w-6 text-emerald-700" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900 mb-2">استيراد من Excel</h2>
-              <p className="text-slate-600">قم برفع ملف Excel يحتوي على بيانات الموظفين</p>
+              <h2 className="text-xl font-bold text-slate-900 mb-1">استيراد من Excel</h2>
+              <p className="text-slate-600 text-sm">قم برفع ملف Excel يحتوي على بيانات الموظفين</p>
             </div>
           </div>
 
@@ -96,21 +130,19 @@ const ImportExcel = () => {
                 id="file"
                 type="file"
                 accept=".xlsx,.xls"
-                onChange={handleFileChange}
+                onChange={(e) => setFile(e.target.files[0])}
                 className="mt-2"
                 data-testid="file-input"
               />
-              {file && (
-                <p className="mt-2 text-sm text-emerald-700">الملف المختار: {file.name}</p>
-              )}
+              {file && <p className="mt-2 text-sm text-emerald-700">الملف المختار: {file.name}</p>}
             </div>
-
             <Button
               onClick={handleUpload}
               disabled={!file || uploading}
-              className="w-full bg-emerald-700 hover:bg-emerald-800"
+              className="w-full bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm"
               data-testid="upload-button"
             >
+              <Upload className="h-4 w-4 ms-2" />
               {uploading ? 'جاري الرفع...' : 'رفع واستيراد'}
             </Button>
           </div>
@@ -128,27 +160,83 @@ const ImportExcel = () => {
         </Card>
 
         {/* Backup Section */}
-        <Card className="p-6 border-slate-200">
+        <Card className="p-6 border-slate-200 shadow-sm">
           <div className="flex items-start gap-4 mb-6">
-            <div className="p-3 bg-blue-100 rounded-lg">
-              <Download className="h-6 w-6 text-blue-700" />
+            <div className="p-3 bg-amber-100 rounded-lg">
+              <Download className="h-6 w-6 text-amber-700" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-slate-900 mb-2">نسخة احتياطية</h2>
-              <p className="text-slate-600">قم بتصدير جميع بيانات النظام لحفظها</p>
+              <h2 className="text-xl font-bold text-slate-900 mb-1">تصدير نسخة احتياطية</h2>
+              <p className="text-slate-600 text-sm">قم بتصدير جميع بيانات النظام لحفظها على جهازك</p>
             </div>
           </div>
 
-          <Button
-            onClick={handleBackup}
-            disabled={backing}
-            variant="outline"
-            className="w-full border-slate-300"
-            data-testid="backup-button"
-          >
-            <Download className="h-4 w-4 ms-2" />
-            {backing ? 'جاري التصدير...' : 'تصدير نسخة احتياطية'}
-          </Button>
+          <div className="grid sm:grid-cols-2 gap-3">
+            <Button
+              onClick={handleBackupExcel}
+              disabled={backingExcel}
+              className="w-full bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm"
+              data-testid="backup-excel-button"
+            >
+              <FileSpreadsheet className="h-4 w-4 ms-2" />
+              {backingExcel ? 'جاري التصدير...' : 'تصدير Excel (مرتب حسب القسم)'}
+            </Button>
+            <Button
+              onClick={handleBackupJson}
+              disabled={backingJson}
+              className="w-full bg-sky-700 hover:bg-sky-800 text-white shadow-sm"
+              data-testid="backup-json-button"
+            >
+              <FileJson className="h-4 w-4 ms-2" />
+              {backingJson ? 'جاري التصدير...' : 'تصدير JSON (قابل للاستعادة)'}
+            </Button>
+          </div>
+          <p className="mt-3 text-xs text-slate-500">
+            ملاحظة: ملف Excel للعرض والطباعة، وملف JSON يُستخدم لاستعادة البيانات لاحقاً.
+          </p>
+        </Card>
+
+        {/* Restore Section */}
+        <Card className="p-6 border-slate-200 shadow-sm">
+          <div className="flex items-start gap-4 mb-6">
+            <div className="p-3 bg-rose-100 rounded-lg">
+              <RotateCcw className="h-6 w-6 text-rose-700" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-slate-900 mb-1">استعادة من نسخة احتياطية</h2>
+              <p className="text-slate-600 text-sm">رفع ملف JSON لاستعادة البيانات (سيتم استبدال البيانات الحالية)</p>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="restore-file">اختر ملف JSON</Label>
+              <Input
+                id="restore-file"
+                type="file"
+                accept=".json"
+                onChange={(e) => setRestoreFile(e.target.files[0])}
+                className="mt-2"
+                data-testid="restore-file-input"
+              />
+              {restoreFile && <p className="mt-2 text-sm text-rose-700">الملف المختار: {restoreFile.name}</p>}
+            </div>
+            <Button
+              onClick={handleRestore}
+              disabled={!restoreFile || restoring}
+              className="w-full bg-rose-600 hover:bg-rose-700 text-white shadow-sm"
+              data-testid="restore-button"
+            >
+              <RotateCcw className="h-4 w-4 ms-2" />
+              {restoring ? 'جاري الاستعادة...' : 'استعادة البيانات'}
+            </Button>
+          </div>
+
+          <div className="mt-4 p-3 bg-rose-50 border border-rose-200 rounded-lg">
+            <p className="text-xs text-rose-800">
+              <strong>تنبيه:</strong> استعادة النسخة الاحتياطية ستقوم باستبدال جميع البيانات الحالية بمحتوى الملف.
+            </p>
+          </div>
         </Card>
       </div>
     </Layout>

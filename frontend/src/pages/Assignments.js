@@ -141,7 +141,7 @@ const Assignments = () => {
             <p className="text-slate-600 mt-1">عدد السجلات: {filteredAssignments.length}</p>
           </div>
           <div className="flex gap-3">
-            <Button onClick={handlePrint} variant="outline" className="border-slate-300" data-testid="print-button">
+            <Button onClick={handlePrint} className="bg-slate-700 hover:bg-slate-800 text-white shadow-sm" data-testid="print-button">
               <Printer className="h-4 w-4 ms-2" />طباعة
             </Button>
             {user?.role === 'admin' && (
@@ -207,11 +207,11 @@ const Assignments = () => {
                     <td className="px-3 py-3 text-sm text-slate-600 min-w-[150px]">{assignment.notes || '-'}</td>
                     {user?.role === 'admin' && (
                       <td className="px-3 py-3 no-print">
-                        <div className="flex gap-1">
-                          <Button size="sm" variant="outline" className="h-8 w-8 p-0" onClick={() => { setSelectedRecord({...assignment}); setEditDialogOpen(true); }}>
+                        <div className="flex gap-1.5">
+                          <Button size="sm" className="h-8 w-8 p-0 bg-sky-600 hover:bg-sky-700 text-white shadow-sm" onClick={() => { setSelectedRecord({...assignment}); setEditDialogOpen(true); }} title="تعديل" data-testid={`edit-assignment-${index}-button`}>
                             <Edit className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="sm" variant="outline" className="h-8 w-8 p-0 text-red-600 hover:text-red-700" onClick={() => handleDelete(assignment.id)}>
+                          <Button size="sm" className="h-8 w-8 p-0 bg-red-600 hover:bg-red-700 text-white shadow-sm" onClick={() => handleDelete(assignment.id)} title="حذف" data-testid={`delete-assignment-${index}-button`}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>

@@ -74,7 +74,7 @@ const DivisionStaff = () => {
             <h1 className="text-3xl font-bold text-slate-900">كادر شعبة البيئة</h1>
             <p className="text-slate-600 mt-1">عدد الموظفين: {filteredEmployees.length}</p>
           </div>
-          <Button onClick={handlePrint} variant="outline" className="border-slate-300" data-testid="print-button">
+          <Button onClick={handlePrint} className="bg-slate-700 hover:bg-slate-800 text-white shadow-sm" data-testid="print-button">
             <Printer className="h-4 w-4 ms-2" />طباعة
           </Button>
         </div>

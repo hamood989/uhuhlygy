@@ -65,7 +65,7 @@ const Layout = ({ children }) => {
         <div className="p-6 border-b border-emerald-800">
           <div className="flex items-center justify-center mb-4">
             <img
-              src="https://customer-assets.emergentagent.com/job_5bf0238a-ab23-4c6d-ad2e-bf3a118b1985/artifacts/xmnkqocg_%D8%B4%D8%B9%D8%A7%D8%B1%20%D8%A7%D9%84%D9%85%D9%88%D9%82%D8%B9%20%D8%A7%D9%84%D8%A7%D9%83%D8%AA%D8%B1%D9%88%D9%86%D9%8A.png"
+              src="/logo.png"
               alt="شعار"
               className="h-20 w-20 object-contain"
             />
