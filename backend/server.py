@@ -24,6 +24,9 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
+# Frontend URL
+frontend_url = os.environ.get('FRONTEND_URL', 'http://localhost:3000').strip('"').strip("'")
+
 # Create the main app
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
@@ -149,6 +152,25 @@ class MoveEmployeeRequest(BaseModel):
     new_department: str
     new_category: str
 
+class GuardSchedule(BaseModel):
+    saturday: Optional[str] = ""
+    sunday: Optional[str] = ""
+    monday: Optional[str] = ""
+    tuesday: Optional[str] = ""
+    wednesday: Optional[str] = ""
+    thursday: Optional[str] = ""
+    friday: Optional[str] = ""
+
+class GuardCreate(BaseModel):
+    name: str
+    department: str
+    schedule: GuardSchedule
+
+class GuardUpdate(BaseModel):
+    name: Optional[str] = None
+    department: Optional[str] = None
+    schedule: Optional[GuardSchedule] = None
+
 # ===== Admin Seeding =====
 async def seed_users():
     admin_username = os.environ.get("ADMIN_EMAIL", "admin")
@@ -228,12 +250,14 @@ async def login(request: LoginRequest, response: Response):
     user_id = str(user["_id"])
     access_token = create_access_token(user_id, user["username"], user["role"])
     
+    is_https = frontend_url.startswith("https")
+    
     response.set_cookie(
         key="access_token",
         value=access_token,
         httponly=True,
-        secure=False,
-        samesite="lax",
+        secure=is_https,
+        samesite="none" if is_https else "lax",
         max_age=28800,
         path="/"
     )
@@ -453,6 +477,43 @@ async def delete_assignment(assignment_id: str, current_user: dict = Depends(get
     
     return {"message": "تم حذف السجل بنجاح"}
 
+# ===== Guards Routes =====
+@api_router.get("/guards")
+async def get_guards(current_user: dict = Depends(get_current_user)):
+    guards = await db.guards.find({}, {"_id": 0}).to_list(500)
+    return guards
+
+@api_router.post("/guards")
+async def create_guard(guard: GuardCreate, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
+    guard_dict = guard.model_dump()
+    guard_dict["id"] = str(ObjectId())
+    guard_dict["created_at"] = datetime.now(timezone.utc).isoformat()
+    await db.guards.insert_one(guard_dict)
+    return {"message": "تم إضافة الحارس بنجاح", "id": guard_dict["id"]}
+
+@api_router.put("/guards/{guard_id}")
+async def update_guard(guard_id: str, guard: GuardUpdate, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
+    update_data = {k: v for k, v in guard.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="لا توجد بيانات للتحديث")
+    result = await db.guards.update_one({"id": guard_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="الحارس غير موجود")
+    return {"message": "تم تحديث البيانات بنجاح"}
+
+@api_router.delete("/guards/{guard_id}")
+async def delete_guard(guard_id: str, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
+    result = await db.guards.delete_one({"id": guard_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="الحارس غير موجود")
+    return {"message": "تم حذف الحارس بنجاح"}
+
 # ===== Import Excel Route =====
 @api_router.post("/import/excel")
 async def import_excel(file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
@@ -526,10 +587,17 @@ async def export_backup(current_user: dict = Depends(get_current_user)):
 app.include_router(api_router)
 
 # CORS
+cors_origins = [
+    frontend_url,
+    "http://beea.local:3000",
+    "http://192.168.1.100:3000",
+    "http://localhost:3000",
+]
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=[os.environ.get('FRONTEND_URL', 'http://localhost:3000')],
+    allow_origins=cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )

@@ -14,7 +14,8 @@ import {
   Menu,
   X,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  ShieldCheck
 } from 'lucide-react';
 
 const Layout = ({ children }) => {
@@ -195,6 +196,17 @@ const Layout = ({ children }) => {
               </div>
             )}
           </div>
+
+          <Link
+            to="/guards"
+            className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
+              isActive('/guards') ? 'bg-emerald-800 text-white' : 'text-emerald-100 hover:bg-emerald-800'
+            }`}
+            data-testid="sidebar-guards-link"
+          >
+            <ShieldCheck className="h-5 w-5" />
+            <span>جدول الحراس</span>
+          </Link>
 
           {user?.role === 'admin' && (
             <Link
