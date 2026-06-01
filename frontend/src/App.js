@@ -11,6 +11,7 @@ import Assignments from './pages/Assignments';
 import ImportExcel from './pages/ImportExcel';
 import About from './pages/About';
 import GuardsSchedule from './pages/GuardsSchedule';
+import PledgesWarnings from './pages/PledgesWarnings';
 import { Toaster } from './components/ui/sonner';
 import './App.css';
 
@@ -65,6 +66,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <GuardsSchedule />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/pledges-warnings"
+            element={
+              <ProtectedRoute>
+                <PledgesWarnings />
               </ProtectedRoute>
             }
           />

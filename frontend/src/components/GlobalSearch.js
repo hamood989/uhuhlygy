@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
-import { Search, X, Building2, Briefcase, ArrowRightLeft, UserPlus, Users } from 'lucide-react';
+import { Search, X, Building2, Briefcase, ArrowRightLeft, UserPlus, Users, FileText, AlertTriangle } from 'lucide-react';
 import { Input } from './ui/input';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
@@ -206,6 +206,66 @@ const GlobalSearch = () => {
                       </p>
                     </div>
                     <Badge color="rose">منسبين {a.year}</Badge>
+                  </div>
+                </Link>
+              ))}
+            </ResultSection>
+          )}
+
+          {results.pledges?.length > 0 && (
+            <ResultSection
+              title="التعهدات"
+              icon={FileText}
+              accent="emerald"
+              count={results.pledges.length}
+            >
+              {results.pledges.map((p, i) => (
+                <Link
+                  to="/pledges-warnings"
+                  key={`p-${p.id || i}`}
+                  className="block px-6 py-3 hover:bg-emerald-50/60 transition-colors border-b border-slate-50 last:border-0 group"
+                  data-testid={`search-result-pledge-${i}`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-slate-900 truncate group-hover:text-emerald-700 transition-colors">
+                        {p.name}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-0.5 truncate">
+                        رقم التعهد: {p.pledge_number || '-'} {p.date && `• ${p.date}`}
+                      </p>
+                    </div>
+                    <Badge color="emerald">تعهد</Badge>
+                  </div>
+                </Link>
+              ))}
+            </ResultSection>
+          )}
+
+          {results.warnings?.length > 0 && (
+            <ResultSection
+              title="الإنذارات"
+              icon={AlertTriangle}
+              accent="rose"
+              count={results.warnings.length}
+            >
+              {results.warnings.map((w, i) => (
+                <Link
+                  to="/pledges-warnings"
+                  key={`w-${w.id || i}`}
+                  className="block px-6 py-3 hover:bg-rose-50/60 transition-colors border-b border-slate-50 last:border-0 group"
+                  data-testid={`search-result-warning-${i}`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-slate-900 truncate group-hover:text-rose-700 transition-colors">
+                        {w.name}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-0.5 truncate">
+                        الأمر الإداري: {w.administrative_order || '-'} {w.date && `• ${w.date}`}
+                      </p>
+                    </div>
+                    <Badge color="rose">إنذار</Badge>
                   </div>
                 </Link>
               ))}

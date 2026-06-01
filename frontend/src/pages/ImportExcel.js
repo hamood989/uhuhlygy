@@ -8,15 +8,17 @@ import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { toast } from 'sonner';
-import { Upload, Download, FileSpreadsheet, RotateCcw, FileJson, DatabaseBackup } from 'lucide-react';
+import { Upload, Download, FileSpreadsheet, RotateCcw, FileJson, DatabaseBackup, Scroll } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const ImportExcel = () => {
   const { user } = useAuth();
   const [file, setFile] = useState(null);
+  const [pwFile, setPwFile] = useState(null);
   const [restoreFile, setRestoreFile] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadingPw, setUploadingPw] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [backingJson, setBackingJson] = useState(false);
   const [backingExcel, setBackingExcel] = useState(false);
@@ -37,6 +39,25 @@ const ImportExcel = () => {
       toast.error(error.response?.data?.detail || 'حدث خطأ في الاستيراد');
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleUploadPw = async () => {
+    if (!pwFile) { toast.error('يرجى اختيار ملف'); return; }
+    setUploadingPw(true);
+    const formData = new FormData();
+    formData.append('file', pwFile);
+    try {
+      const { data } = await axios.post(`${API_URL}/api/import/pledges-warnings`, formData, {
+        withCredentials: true,
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      toast.success(data.message);
+      setPwFile(null);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'حدث خطأ في الاستيراد');
+    } finally {
+      setUploadingPw(false);
     }
   };
 
@@ -162,6 +183,51 @@ const ImportExcel = () => {
               <li>• العمود 4: القسم (الأول، الثاني، ...، الطمر، شعبة)</li>
               <li>• العمود 5 (اختياري): الملاحظات</li>
             </ul>
+          </div>
+        </Card>
+
+        {/* Import Pledges & Warnings Section */}
+        <Card className="p-6 border-slate-200 shadow-sm">
+          <div className="flex items-start gap-4 mb-6">
+            <div className="p-3 bg-indigo-100 rounded-lg">
+              <Scroll className="h-6 w-6 text-indigo-700" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-slate-900 mb-1">استيراد التعهدات والإنذارات</h2>
+              <p className="text-slate-600 text-sm">ملف Excel يحتوي على ورقتين: "التعهدات" و"الانذارات"</p>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="pw-file">اختر ملف Excel</Label>
+              <Input
+                id="pw-file"
+                type="file"
+                accept=".xlsx,.xls"
+                onChange={(e) => setPwFile(e.target.files[0])}
+                className="mt-2"
+                data-testid="pw-file-input"
+              />
+              {pwFile && <p className="mt-2 text-sm text-indigo-700">الملف المختار: {pwFile.name}</p>}
+            </div>
+            <Button
+              onClick={handleUploadPw}
+              disabled={!pwFile || uploadingPw}
+              className="w-full bg-indigo-700 hover:bg-indigo-800 text-white shadow-sm"
+              data-testid="upload-pw-button"
+            >
+              <Upload className="h-4 w-4 ms-2" />
+              {uploadingPw ? 'جاري الرفع...' : 'رفع التعهدات والإنذارات'}
+            </Button>
+          </div>
+
+          <div className="mt-4 p-3 bg-indigo-50 border border-indigo-200 rounded-lg">
+            <p className="text-xs text-indigo-900 leading-relaxed">
+              <strong>هيكل الورقتين:</strong><br />
+              • <strong>التعهدات</strong>: ت | الاسم | رقم التعهد | التاريخ | رقم الهاتف | الملاحظات<br />
+              • <strong>الإنذارات</strong>: ت | الاسم | الأمر الإداري | التاريخ | الملاحظات
+            </p>
           </div>
         </Card>
 

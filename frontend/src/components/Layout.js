@@ -16,6 +16,7 @@ import {
   ChevronDown,
   ChevronUp,
   ShieldCheck,
+  Scroll,
   User as UserIcon,
   Sparkles
 } from 'lucide-react';
@@ -264,6 +265,7 @@ const Layout = ({ children }) => {
           </div>
 
           <NavItem to="/guards" icon={ShieldCheck} label="جدول الحراس" testid="sidebar-guards-link" />
+          <NavItem to="/pledges-warnings" icon={Scroll} label="التعهدات والإنذارات" testid="sidebar-pledges-warnings-link" />
 
           {user?.role === 'admin' && (
             <NavItem to="/import" icon={Upload} label="استيراد بيانات" testid="sidebar-import-link" />

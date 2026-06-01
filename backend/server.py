@@ -172,6 +172,33 @@ class GuardUpdate(BaseModel):
     department: Optional[str] = None
     schedule: Optional[GuardSchedule] = None
 
+# ===== Pledges & Warnings =====
+class PledgeBase(BaseModel):
+    name: str
+    pledge_number: Optional[str] = ""
+    date: Optional[str] = ""
+    phone: Optional[str] = ""
+    notes: Optional[str] = ""
+
+class PledgeUpdate(BaseModel):
+    name: Optional[str] = None
+    pledge_number: Optional[str] = None
+    date: Optional[str] = None
+    phone: Optional[str] = None
+    notes: Optional[str] = None
+
+class WarningBase(BaseModel):
+    name: str
+    administrative_order: Optional[str] = ""
+    date: Optional[str] = ""
+    notes: Optional[str] = ""
+
+class WarningUpdate(BaseModel):
+    name: Optional[str] = None
+    administrative_order: Optional[str] = None
+    date: Optional[str] = None
+    notes: Optional[str] = None
+
 # ===== Admin Seeding =====
 async def seed_users():
     admin_username = os.environ.get("ADMIN_EMAIL", "admin")
@@ -291,12 +318,16 @@ async def global_search(q: str, current_user: dict = Depends(get_current_user)):
     employees = await db.employees.find(name_or_job, {"_id": 0}).to_list(100)
     transfers = await db.transfers.find(name_or_job, {"_id": 0}).to_list(100)
     assignments = await db.assignments.find(name_or_job, {"_id": 0}).to_list(100)
+    pledges = await db.pledges.find({"name": regex}, {"_id": 0}).to_list(100)
+    warnings = await db.warnings.find({"name": regex}, {"_id": 0}).to_list(100)
     
     return {
         "employees": employees,
         "transfers": transfers,
         "assignments": assignments,
-        "total": len(employees) + len(transfers) + len(assignments)
+        "pledges": pledges,
+        "warnings": warnings,
+        "total": len(employees) + len(transfers) + len(assignments) + len(pledges) + len(warnings)
     }
 
 # ===== Stats Route =====
@@ -536,6 +567,151 @@ async def delete_guard(guard_id: str, current_user: dict = Depends(get_current_u
         raise HTTPException(status_code=404, detail="الحارس غير موجود")
     return {"message": "تم حذف الحارس بنجاح"}
 
+# ===== Pledges Routes =====
+@api_router.get("/pledges")
+async def get_pledges(current_user: dict = Depends(get_current_user)):
+    items = await db.pledges.find({}, {"_id": 0}).to_list(2000)
+    return items
+
+@api_router.post("/pledges")
+async def create_pledge(pledge: PledgeBase, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
+    data = pledge.model_dump()
+    data["id"] = str(ObjectId())
+    data["created_at"] = datetime.now(timezone.utc).isoformat()
+    await db.pledges.insert_one(data)
+    return {"message": "تم إضافة التعهد بنجاح", "id": data["id"]}
+
+@api_router.put("/pledges/{item_id}")
+async def update_pledge(item_id: str, pledge: PledgeUpdate, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
+    update_data = {k: v for k, v in pledge.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="لا توجد بيانات للتحديث")
+    result = await db.pledges.update_one({"id": item_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="التعهد غير موجود")
+    return {"message": "تم تحديث التعهد بنجاح"}
+
+@api_router.delete("/pledges/{item_id}")
+async def delete_pledge(item_id: str, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
+    result = await db.pledges.delete_one({"id": item_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="التعهد غير موجود")
+    return {"message": "تم حذف التعهد بنجاح"}
+
+# ===== Warnings Routes =====
+@api_router.get("/warnings")
+async def get_warnings(current_user: dict = Depends(get_current_user)):
+    items = await db.warnings.find({}, {"_id": 0}).to_list(5000)
+    return items
+
+@api_router.post("/warnings")
+async def create_warning(warning: WarningBase, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
+    data = warning.model_dump()
+    data["id"] = str(ObjectId())
+    data["created_at"] = datetime.now(timezone.utc).isoformat()
+    await db.warnings.insert_one(data)
+    return {"message": "تم إضافة الإنذار بنجاح", "id": data["id"]}
+
+@api_router.put("/warnings/{item_id}")
+async def update_warning(item_id: str, warning: WarningUpdate, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
+    update_data = {k: v for k, v in warning.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="لا توجد بيانات للتحديث")
+    result = await db.warnings.update_one({"id": item_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="الإنذار غير موجود")
+    return {"message": "تم تحديث الإنذار بنجاح"}
+
+@api_router.delete("/warnings/{item_id}")
+async def delete_warning(item_id: str, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
+    result = await db.warnings.delete_one({"id": item_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="الإنذار غير موجود")
+    return {"message": "تم حذف الإنذار بنجاح"}
+
+# ===== Import Pledges & Warnings Excel =====
+@api_router.post("/import/pledges-warnings")
+async def import_pledges_warnings(file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
+    try:
+        contents = await file.read()
+        workbook = openpyxl.load_workbook(io.BytesIO(contents), data_only=True)
+        pledges_count = 0
+        warnings_count = 0
+        
+        def fmt_date(v):
+            if not v:
+                return ""
+            if hasattr(v, 'strftime'):
+                return v.strftime('%Y-%m-%d')
+            return str(v)
+        
+        def fmt_str(v):
+            if v is None:
+                return ""
+            if isinstance(v, float) and v.is_integer():
+                return str(int(v))
+            return str(v).strip()
+        
+        for sn in workbook.sheetnames:
+            ws = workbook[sn]
+            # Detect type by sheet name
+            is_pledge = 'تعهد' in sn or 'التعهدات' in sn
+            is_warning = 'انذار' in sn or 'إنذار' in sn or 'الانذارات' in sn or 'الإنذارات' in sn
+            if not is_pledge and not is_warning:
+                continue
+            
+            # Skip first 2 rows (title + headers)
+            for row in ws.iter_rows(min_row=3, values_only=True):
+                if not row or not row[1]:  # Name is at index 1
+                    continue
+                name = fmt_str(row[1])
+                if not name:
+                    continue
+                
+                if is_pledge:
+                    # ت | الاسم | رقم التعهد | التاريخ | رقم الهاتف | الملاحظات
+                    data = {
+                        "id": str(ObjectId()),
+                        "name": name,
+                        "pledge_number": fmt_str(row[2]) if len(row) > 2 else "",
+                        "date": fmt_date(row[3]) if len(row) > 3 else "",
+                        "phone": fmt_str(row[4]) if len(row) > 4 else "",
+                        "notes": fmt_str(row[5]) if len(row) > 5 else "",
+                        "created_at": datetime.now(timezone.utc).isoformat()
+                    }
+                    await db.pledges.insert_one(data)
+                    pledges_count += 1
+                else:
+                    # ت | الاسم | الامر الإداري | التاريخ | الملاحظات
+                    data = {
+                        "id": str(ObjectId()),
+                        "name": name,
+                        "administrative_order": fmt_str(row[2]) if len(row) > 2 else "",
+                        "date": fmt_date(row[3]) if len(row) > 3 else "",
+                        "notes": fmt_str(row[4]) if len(row) > 4 else "",
+                        "created_at": datetime.now(timezone.utc).isoformat()
+                    }
+                    await db.warnings.insert_one(data)
+                    warnings_count += 1
+        
+        return {"message": f"تم استيراد {pledges_count} تعهد و {warnings_count} إنذار بنجاح"}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"خطأ في استيراد الملف: {str(e)}")
+
 # ===== Import Excel Route =====
 @api_router.post("/import/excel")
 async def import_excel(file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
@@ -596,6 +772,8 @@ async def export_backup(format: str = "json", current_user: dict = Depends(get_c
     transfers = await db.transfers.find({}, {"_id": 0}).to_list(10000)
     assignments = await db.assignments.find({}, {"_id": 0}).to_list(10000)
     guards = await db.guards.find({}, {"_id": 0}).to_list(10000)
+    pledges = await db.pledges.find({}, {"_id": 0}).to_list(10000)
+    warnings = await db.warnings.find({}, {"_id": 0}).to_list(10000)
     
     if format == "excel":
         output = io.BytesIO()
@@ -699,6 +877,8 @@ async def export_backup(format: str = "json", current_user: dict = Depends(get_c
         "transfers": transfers,
         "assignments": assignments,
         "guards": guards,
+        "pledges": pledges,
+        "warnings": warnings,
         "backup_date": datetime.now(timezone.utc).isoformat()
     }
     return backup_data
@@ -729,6 +909,14 @@ async def restore_backup(file: UploadFile = File(...), current_user: dict = Depe
             await db.guards.delete_many({})
             await db.guards.insert_many(data["guards"])
             restored["guards"] = len(data["guards"])
+        if "pledges" in data and data["pledges"]:
+            await db.pledges.delete_many({})
+            await db.pledges.insert_many(data["pledges"])
+            restored["pledges"] = len(data["pledges"])
+        if "warnings" in data and data["warnings"]:
+            await db.warnings.delete_many({})
+            await db.warnings.insert_many(data["warnings"])
+            restored["warnings"] = len(data["warnings"])
         
         msg = "تم استعادة: " + "، ".join([f"{v} {k}" for k, v in restored.items()])
         return {"message": msg}
