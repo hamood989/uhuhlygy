@@ -371,6 +371,11 @@ async def get_stats(current_user: dict = Depends(get_current_user)):
     
     transfers_count = await db.transfers.count_documents({})
     assignments_count = await db.assignments.count_documents({})
+    pledges_count = await db.pledges.count_documents({})
+    warnings_count = await db.warnings.count_documents({})
+    daily_wages_active = await db.daily_wages.count_documents({"category": "active"})
+    daily_wages_terminated = await db.daily_wages.count_documents({"category": "terminated"})
+    guards_count = await db.guards.count_documents({})
     
     return {
         "total_employees": total_employees,
@@ -378,7 +383,12 @@ async def get_stats(current_user: dict = Depends(get_current_user)):
         "landfill": landfill_count,
         "division": division_count,
         "transfers": transfers_count,
-        "assignments": assignments_count
+        "assignments": assignments_count,
+        "pledges": pledges_count,
+        "warnings": warnings_count,
+        "daily_wages_active": daily_wages_active,
+        "daily_wages_terminated": daily_wages_terminated,
+        "guards": guards_count
     }
 
 # ===== Employee Routes =====
