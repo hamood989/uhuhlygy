@@ -199,6 +199,33 @@ class WarningUpdate(BaseModel):
     date: Optional[str] = None
     notes: Optional[str] = None
 
+# ===== Daily Wages =====
+class DailyWageBase(BaseModel):
+    name: str
+    position: Optional[str] = ""           # الصفة (مثل: اجر يومي2024)
+    current_work: Optional[str] = ""       # العمل الحالي
+    national_id: Optional[str] = ""        # رقم الهوية
+    department: Optional[str] = ""         # القسم (الأول، الثاني...)
+    days_count: Optional[str] = ""         # عدد الأيام
+    total_amount: Optional[str] = ""       # المبلغ الكلي
+    start_date: Optional[str] = ""         # تاريخ التشغيل/المباشرة
+    notes: Optional[str] = ""
+    category: Optional[str] = "active"     # active أو terminated
+    termination_date: Optional[str] = ""
+
+class DailyWageUpdate(BaseModel):
+    name: Optional[str] = None
+    position: Optional[str] = None
+    current_work: Optional[str] = None
+    national_id: Optional[str] = None
+    department: Optional[str] = None
+    days_count: Optional[str] = None
+    total_amount: Optional[str] = None
+    start_date: Optional[str] = None
+    notes: Optional[str] = None
+    category: Optional[str] = None
+    termination_date: Optional[str] = None
+
 # ===== Admin Seeding =====
 async def seed_users():
     admin_username = os.environ.get("ADMIN_EMAIL", "admin")
@@ -641,6 +668,153 @@ async def delete_warning(item_id: str, current_user: dict = Depends(get_current_
         raise HTTPException(status_code=404, detail="الإنذار غير موجود")
     return {"message": "تم حذف الإنذار بنجاح"}
 
+# ===== Daily Wages Routes =====
+@api_router.get("/daily-wages")
+async def get_daily_wages(current_user: dict = Depends(get_current_user)):
+    items = await db.daily_wages.find({}, {"_id": 0}).to_list(5000)
+    return items
+
+@api_router.post("/daily-wages")
+async def create_daily_wage(wage: DailyWageBase, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
+    data = wage.model_dump()
+    data["id"] = str(ObjectId())
+    data["created_at"] = datetime.now(timezone.utc).isoformat()
+    await db.daily_wages.insert_one(data)
+    return {"message": "تم إضافة السجل بنجاح", "id": data["id"]}
+
+@api_router.put("/daily-wages/{item_id}")
+async def update_daily_wage(item_id: str, wage: DailyWageUpdate, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
+    update_data = {k: v for k, v in wage.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="لا توجد بيانات للتحديث")
+    result = await db.daily_wages.update_one({"id": item_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="السجل غير موجود")
+    return {"message": "تم تحديث السجل بنجاح"}
+
+@api_router.delete("/daily-wages/{item_id}")
+async def delete_daily_wage(item_id: str, current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
+    result = await db.daily_wages.delete_one({"id": item_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="السجل غير موجود")
+    return {"message": "تم حذف السجل بنجاح"}
+
+@api_router.post("/import/daily-wages")
+async def import_daily_wages(file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="غير مصرح لك بهذه العملية")
+    
+    # Map sheet name -> arabic ordinal name
+    dept_map = {
+        'قسم1': 'الأول', 'قسم2': 'الثاني', 'قسم3': 'الثالث', 'قسم4': 'الرابع',
+        'قسم5': 'الخامس', 'قسم6': 'السادس', 'قسم7': 'السابع', 'قسم8': 'الثامن',
+        'قسم9': 'التاسع', 'قسم10': 'العاشر'
+    }
+    
+    def s(v):
+        if v is None: return ""
+        if isinstance(v, float) and v.is_integer(): return str(int(v))
+        if hasattr(v, 'strftime'): return v.strftime('%Y-%m-%d')
+        return str(v).strip()
+    
+    try:
+        contents = await file.read()
+        workbook = openpyxl.load_workbook(io.BytesIO(contents), data_only=True)
+        active_count = 0
+        terminated_count = 0
+        
+        for sn in workbook.sheetnames:
+            ws = workbook[sn]
+            if sn in dept_map:
+                # Department wage sheet
+                # Detect header to know if رقم الهوية column exists (column 5)
+                headers = [s(c.value) for c in ws[1]]
+                has_national_id = 'رقم الهوية' in headers
+                
+                for row in ws.iter_rows(min_row=2, values_only=True):
+                    if not row or not row[1]:
+                        continue
+                    name = s(row[1])
+                    if not name:
+                        continue
+                    
+                    # Position is col 2, current_work col 3
+                    position = s(row[2]) if len(row) > 2 else ""
+                    current_work = s(row[3]) if len(row) > 3 else ""
+                    
+                    if has_national_id:
+                        national_id = s(row[4]) if len(row) > 4 else ""
+                        department = s(row[5]) if len(row) > 5 else dept_map[sn]
+                        days_count = s(row[6]) if len(row) > 6 else ""
+                        total_amount = s(row[7]) if len(row) > 7 else ""
+                        notes = s(row[8]) if len(row) > 8 else ""
+                        start_date = s(row[9]) if len(row) > 9 else ""
+                    else:
+                        national_id = ""
+                        department = s(row[4]) if len(row) > 4 else dept_map[sn]
+                        days_count = s(row[5]) if len(row) > 5 else ""
+                        total_amount = s(row[6]) if len(row) > 6 else ""
+                        notes = s(row[7]) if len(row) > 7 else ""
+                        start_date = s(row[8]) if len(row) > 8 else ""
+                    
+                    # Use map fallback if department field empty
+                    if not department.strip():
+                        department = dept_map[sn]
+                    
+                    data = {
+                        "id": str(ObjectId()),
+                        "name": name,
+                        "position": position,
+                        "current_work": current_work,
+                        "national_id": national_id,
+                        "department": department.strip(),
+                        "days_count": days_count,
+                        "total_amount": total_amount,
+                        "start_date": start_date,
+                        "notes": notes,
+                        "category": "active",
+                        "termination_date": "",
+                        "created_at": datetime.now(timezone.utc).isoformat()
+                    }
+                    await db.daily_wages.insert_one(data)
+                    active_count += 1
+            
+            elif 'انهاء' in sn or 'إنهاء' in sn:
+                # Termination sheet: ت | الاسم | الصفة | العمل الحالي | رقم الهوية | القسم | تاريخ المباشرة | تاريخ انهاء الخدمات
+                for row in ws.iter_rows(min_row=2, values_only=True):
+                    if not row or not row[1]:
+                        continue
+                    name = s(row[1])
+                    if not name:
+                        continue
+                    data = {
+                        "id": str(ObjectId()),
+                        "name": name,
+                        "position": s(row[2]) if len(row) > 2 else "",
+                        "current_work": s(row[3]) if len(row) > 3 else "",
+                        "national_id": s(row[4]) if len(row) > 4 else "",
+                        "department": (s(row[5]) if len(row) > 5 else "").strip(),
+                        "days_count": "",
+                        "total_amount": "",
+                        "start_date": s(row[6]) if len(row) > 6 else "",
+                        "notes": "",
+                        "category": "terminated",
+                        "termination_date": s(row[7]) if len(row) > 7 else "",
+                        "created_at": datetime.now(timezone.utc).isoformat()
+                    }
+                    await db.daily_wages.insert_one(data)
+                    terminated_count += 1
+        
+        return {"message": f"تم استيراد {active_count} عامل نشط و {terminated_count} منتهي الخدمة"}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"خطأ في استيراد الملف: {str(e)}")
+
 # ===== Import Pledges & Warnings Excel =====
 @api_router.post("/import/pledges-warnings")
 async def import_pledges_warnings(file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
@@ -774,6 +948,7 @@ async def export_backup(format: str = "json", current_user: dict = Depends(get_c
     guards = await db.guards.find({}, {"_id": 0}).to_list(10000)
     pledges = await db.pledges.find({}, {"_id": 0}).to_list(10000)
     warnings = await db.warnings.find({}, {"_id": 0}).to_list(10000)
+    daily_wages = await db.daily_wages.find({}, {"_id": 0}).to_list(10000)
     
     if format == "excel":
         output = io.BytesIO()
@@ -879,6 +1054,7 @@ async def export_backup(format: str = "json", current_user: dict = Depends(get_c
         "guards": guards,
         "pledges": pledges,
         "warnings": warnings,
+        "daily_wages": daily_wages,
         "backup_date": datetime.now(timezone.utc).isoformat()
     }
     return backup_data
@@ -917,6 +1093,10 @@ async def restore_backup(file: UploadFile = File(...), current_user: dict = Depe
             await db.warnings.delete_many({})
             await db.warnings.insert_many(data["warnings"])
             restored["warnings"] = len(data["warnings"])
+        if "daily_wages" in data and data["daily_wages"]:
+            await db.daily_wages.delete_many({})
+            await db.daily_wages.insert_many(data["daily_wages"])
+            restored["daily_wages"] = len(data["daily_wages"])
         
         msg = "تم استعادة: " + "، ".join([f"{v} {k}" for k, v in restored.items()])
         return {"message": msg}

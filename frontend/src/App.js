@@ -12,6 +12,7 @@ import ImportExcel from './pages/ImportExcel';
 import About from './pages/About';
 import GuardsSchedule from './pages/GuardsSchedule';
 import PledgesWarnings from './pages/PledgesWarnings';
+import DailyWages from './pages/DailyWages';
 import { Toaster } from './components/ui/sonner';
 import './App.css';
 
@@ -74,6 +75,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <PledgesWarnings />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/daily-wages"
+            element={
+              <ProtectedRoute>
+                <DailyWages />
               </ProtectedRoute>
             }
           />

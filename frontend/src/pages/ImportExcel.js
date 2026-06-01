@@ -8,7 +8,7 @@ import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { toast } from 'sonner';
-import { Upload, Download, FileSpreadsheet, RotateCcw, FileJson, DatabaseBackup, Scroll } from 'lucide-react';
+import { Upload, Download, FileSpreadsheet, RotateCcw, FileJson, DatabaseBackup, Scroll, Wallet } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -16,9 +16,11 @@ const ImportExcel = () => {
   const { user } = useAuth();
   const [file, setFile] = useState(null);
   const [pwFile, setPwFile] = useState(null);
+  const [dwFile, setDwFile] = useState(null);
   const [restoreFile, setRestoreFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [uploadingPw, setUploadingPw] = useState(false);
+  const [uploadingDw, setUploadingDw] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [backingJson, setBackingJson] = useState(false);
   const [backingExcel, setBackingExcel] = useState(false);
@@ -58,6 +60,25 @@ const ImportExcel = () => {
       toast.error(error.response?.data?.detail || 'حدث خطأ في الاستيراد');
     } finally {
       setUploadingPw(false);
+    }
+  };
+
+  const handleUploadDw = async () => {
+    if (!dwFile) { toast.error('يرجى اختيار ملف'); return; }
+    setUploadingDw(true);
+    const formData = new FormData();
+    formData.append('file', dwFile);
+    try {
+      const { data } = await axios.post(`${API_URL}/api/import/daily-wages`, formData, {
+        withCredentials: true,
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      toast.success(data.message);
+      setDwFile(null);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'حدث خطأ في الاستيراد');
+    } finally {
+      setUploadingDw(false);
     }
   };
 
@@ -227,6 +248,49 @@ const ImportExcel = () => {
               <strong>هيكل الورقتين:</strong><br />
               • <strong>التعهدات</strong>: ت | الاسم | رقم التعهد | التاريخ | رقم الهاتف | الملاحظات<br />
               • <strong>الإنذارات</strong>: ت | الاسم | الأمر الإداري | التاريخ | الملاحظات
+            </p>
+          </div>
+        </Card>
+
+        {/* Import Daily Wages Section */}
+        <Card className="p-6 border-slate-200 shadow-sm">
+          <div className="flex items-start gap-4 mb-6">
+            <div className="p-3 bg-teal-100 rounded-lg">
+              <Wallet className="h-6 w-6 text-teal-700" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-slate-900 mb-1">استيراد الأجور اليومية</h2>
+              <p className="text-slate-600 text-sm">ملف Excel يحتوي على أوراق: قسم1...قسم10 + ورقة "انهاء خدمات"</p>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="dw-file">اختر ملف Excel</Label>
+              <Input
+                id="dw-file"
+                type="file"
+                accept=".xlsx,.xls"
+                onChange={(e) => setDwFile(e.target.files[0])}
+                className="mt-2"
+                data-testid="dw-file-input"
+              />
+              {dwFile && <p className="mt-2 text-sm text-teal-700">الملف المختار: {dwFile.name}</p>}
+            </div>
+            <Button
+              onClick={handleUploadDw}
+              disabled={!dwFile || uploadingDw}
+              className="w-full bg-teal-700 hover:bg-teal-800 text-white shadow-sm"
+              data-testid="upload-dw-button"
+            >
+              <Upload className="h-4 w-4 ms-2" />
+              {uploadingDw ? 'جاري الرفع...' : 'رفع الأجور اليومية'}
+            </Button>
+          </div>
+
+          <div className="mt-4 p-3 bg-teal-50 border border-teal-200 rounded-lg">
+            <p className="text-xs text-teal-900 leading-relaxed">
+              <strong>أوراق متوقعة:</strong> قسم1 إلى قسم10 (لكل ورقة: الاسم | الصفة | العمل الحالي | رقم الهوية | القسم | عدد الأيام | المبلغ الكلي | الملاحظات | تاريخ التشغيل) + ورقة "انهاء خدمات" مع تاريخ إنهاء الخدمة.
             </p>
           </div>
         </Card>

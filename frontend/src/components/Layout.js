@@ -17,6 +17,7 @@ import {
   ChevronUp,
   ShieldCheck,
   Scroll,
+  Wallet,
   User as UserIcon,
   Sparkles
 } from 'lucide-react';
@@ -266,6 +267,7 @@ const Layout = ({ children }) => {
 
           <NavItem to="/guards" icon={ShieldCheck} label="جدول الحراس" testid="sidebar-guards-link" />
           <NavItem to="/pledges-warnings" icon={Scroll} label="التعهدات والإنذارات" testid="sidebar-pledges-warnings-link" />
+          <NavItem to="/daily-wages" icon={Wallet} label="الأجور اليومية" testid="sidebar-daily-wages-link" />
 
           {user?.role === 'admin' && (
             <NavItem to="/import" icon={Upload} label="استيراد بيانات" testid="sidebar-import-link" />
