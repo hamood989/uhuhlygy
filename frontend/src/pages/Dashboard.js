@@ -7,7 +7,7 @@ import PageHeader, { THEMES } from '../components/PageHeader';
 import GlobalSearch from '../components/GlobalSearch';
 import {
   Users, Building2, Briefcase, ArrowRightLeft, UserPlus,
-  ShieldCheck, LayoutDashboard, Scroll
+  ShieldCheck, LayoutDashboard, Scroll, Wallet
 } from 'lucide-react';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
@@ -57,10 +57,14 @@ const Dashboard = () => {
       gradient: 'from-indigo-600 to-fuchsia-600',
       ring: 'ring-indigo-200',
       to: '/pledges-warnings',
-      breakdown: [
-        { label: 'تعهدات', value: stats?.pledges || 0 },
-        { label: 'إنذارات', value: stats?.warnings || 0 },
-      ]
+    },
+    {
+      label: 'الأجور اليومية',
+      value: stats?.daily_wages_active || 0,
+      icon: Wallet,
+      gradient: 'from-lime-600 to-emerald-500',
+      ring: 'ring-lime-200',
+      to: '/daily-wages',
     },
   ];
 
@@ -77,15 +81,6 @@ const Dashboard = () => {
           </div>
           <p className="text-3xl font-extrabold tracking-tight">{card.value}</p>
           <p className="text-white/85 text-sm mt-1 font-medium">{card.label}</p>
-          {card.breakdown && (
-            <div className="mt-2.5 flex gap-2">
-              {card.breakdown.map((b) => (
-                <span key={b.label} className="text-[10.5px] bg-white/15 px-2 py-0.5 rounded-full ring-1 ring-white/20 backdrop-blur-sm">
-                  {b.label}: <span className="font-bold">{b.value}</span>
-                </span>
-              ))}
-            </div>
-          )}
         </div>
       </div>
     );
@@ -103,7 +98,7 @@ const Dashboard = () => {
         />
 
         {/* Primary Stats Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-8 gap-4">
           {primaryStats.map((card) => <StatCard key={card.label} card={card} />)}
         </div>
 

@@ -223,9 +223,18 @@ const DailyWages = () => {
                 <p className="text-xs text-slate-500 mt-0.5">إجمالي السجلات: {filtered.length}</p>
               </div>
             </div>
-            {isAdmin && (
-              <Button onClick={openAdd} className={`shadow-sm no-print ${isTerminated ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-sky-600 hover:bg-sky-700 text-white'}`} data-testid="add-wage-button">
-                <Plus className="h-4 w-4 ms-2" />{isTerminated ? 'إضافة منتهي' : 'إضافة عامل'}
+            {isAdmin ? (
+              <div className="flex gap-2">
+                <Button onClick={() => window.print()} className="bg-slate-700 hover:bg-slate-800 text-white shadow-sm no-print" data-testid="print-section-button">
+                  <Printer className="h-4 w-4 ms-2" />طباعة هذا القسم
+                </Button>
+                <Button onClick={openAdd} className={`shadow-sm no-print ${isTerminated ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-sky-600 hover:bg-sky-700 text-white'}`} data-testid="add-wage-button">
+                  <Plus className="h-4 w-4 ms-2" />{isTerminated ? 'إضافة منتهي' : 'إضافة عامل'}
+                </Button>
+              </div>
+            ) : (
+              <Button onClick={() => window.print()} className="bg-slate-700 hover:bg-slate-800 text-white shadow-sm no-print" data-testid="print-section-button">
+                <Printer className="h-4 w-4 ms-2" />طباعة هذا القسم
               </Button>
             )}
           </div>
