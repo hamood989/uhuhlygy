@@ -1,0 +1,229 @@
+{
+  "theme_archetype": {
+    "name": "Archetype 7: Electric & Neon (Fused with Archetype 5: Luxury)",
+    "mode": "Dark Theme",
+    "rationale": "For a premium quiz game, we combine the 'Electric/Gaming' feel of neon teal with the 'Luxury/Cinematic' depth of near-black obsidian purple. This creates an immersive, dopamine-driven experience while maintaining high-end elegance. The design uses 'Obsidian Glass' patterns—translucent glassmorphism over deep tones to reduce eye strain."
+  },
+  "global_settings": {
+    "direction": "RTL",
+    "language": "Arabic",
+    "testing_convention": "All interactive elements MUST include a `testID` (React Native equivalent of data-testid) for automated testing, using kebab-case role-based names (e.g., `testID=\"quiz-option-button-1\"`)."
+  },
+  "colors": {
+    "backgrounds": {
+      "base": "#0A0514",
+      "surface_glass": "rgba(32, 18, 56, 0.5)",
+      "surface_solid": "#1A0F2E"
+    },
+    "accents": {
+      "primary": "#00FCE3",
+      "primary_glow": "rgba(0, 252, 227, 0.4)",
+      "secondary_gold": "#FFD700",
+      "gold_glow": "rgba(255, 215, 0, 0.4)"
+    },
+    "feedback": {
+      "correct": "#00FCE3",
+      "wrong": "#FF2E63",
+      "warning": "#FFB020"
+    },
+    "text": {
+      "primary": "#FFFFFF",
+      "secondary": "rgba(255, 255, 255, 0.7)",
+      "inverse": "#0A0514"
+    },
+    "borders": {
+      "subtle": "rgba(255, 255, 255, 0.1)",
+      "active": "rgba(0, 252, 227, 0.5)"
+    }
+  },
+  "typography": {
+    "font_family": {
+      "primary": "Tajawal",
+      "fallback": "System"
+    },
+    "sizes": {
+      "h1": { "fontSize": 36, "lineHeight": 44, "fontWeight": "800" },
+      "h2": { "fontSize": 28, "lineHeight": 36, "fontWeight": "700" },
+      "h3": { "fontSize": 22, "lineHeight": 30, "fontWeight": "700" },
+      "body_lg": { "fontSize": 18, "lineHeight": 28, "fontWeight": "500" },
+      "body": { "fontSize": 16, "lineHeight": 24, "fontWeight": "400" },
+      "small": { "fontSize": 13, "lineHeight": 20, "fontWeight": "400" },
+      "overline": { "fontSize": 12, "lineHeight": 16, "fontWeight": "800", "letterSpacing": 1.5 }
+    }
+  },
+  "spacing_and_radius": {
+    "spacing": {
+      "xs": 4,
+      "sm": 8,
+      "md": 16,
+      "lg": 24,
+      "xl": 32,
+      "xxl": 48
+    },
+    "radius": {
+      "sm": 8,
+      "md": 16,
+      "lg": 24,
+      "pill": 9999
+    }
+  },
+  "components": {
+    "glass_card": {
+      "implementation": "Use `expo-blur`'s BlurView. tint='dark', intensity={40}.",
+      "styles": {
+        "backgroundColor": "rgba(32, 18, 56, 0.3)",
+        "borderRadius": 24,
+        "borderWidth": 1,
+        "borderColor": "rgba(255, 255, 255, 0.08)",
+        "padding": 24
+      }
+    },
+    "primary_button": {
+      "styles": {
+        "backgroundColor": "#00FCE3",
+        "borderRadius": 16,
+        "paddingVertical": 16,
+        "paddingHorizontal": 24,
+        "alignItems": "center",
+        "justifyContent": "center",
+        "shadowColor": "#00FCE3",
+        "shadowOffset": { "width": 0, "height": 4 },
+        "shadowOpacity": 0.4,
+        "shadowRadius": 12,
+        "elevation": 8
+      },
+      "text_styles": {
+        "color": "#0A0514",
+        "fontSize": 18,
+        "fontWeight": "800"
+      }
+    },
+    "quiz_option_button": {
+      "default": {
+        "backgroundColor": "rgba(255,255,255,0.03)",
+        "borderWidth": 2,
+        "borderColor": "rgba(255,255,255,0.1)",
+        "borderRadius": 16,
+        "padding": 20,
+        "marginVertical": 8
+      },
+      "selected": {
+        "borderColor": "#00FCE3",
+        "backgroundColor": "rgba(0, 252, 227, 0.1)"
+      },
+      "correct": {
+        "borderColor": "#00FCE3",
+        "backgroundColor": "#00FCE3"
+      },
+      "wrong": {
+        "borderColor": "#FF2E63",
+        "backgroundColor": "rgba(255, 46, 99, 0.1)"
+      }
+    },
+    "google_signin_button": {
+      "styles": {
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 9999,
+        "paddingVertical": 16,
+        "paddingHorizontal": 24,
+        "flexDirection": "row",
+        "alignItems": "center",
+        "justifyContent": "center"
+      },
+      "text_styles": {
+        "color": "#000000",
+        "fontSize": 16,
+        "fontWeight": "700",
+        "marginLeft": 12
+      }
+    }
+  },
+  "screens": {
+    "Splash_Welcome": {
+      "layout": "Centered logo with dynamic background. Google Sign-In at bottom.",
+      "elements": [
+        { "type": "ImageBackground", "source": "assets.backgrounds.abstract_purple" },
+        { "type": "HeroTitle", "text": "Quiz Game (Arabic Name)" },
+        { "type": "GoogleSignInButton", "action": "Login" }
+      ]
+    },
+    "Home": {
+      "layout": "Bento Grid layout for categories. ScrollView with generous padding.",
+      "header": "User Profile summary (Avatar, Total Points, Gold Badge)",
+      "elements": [
+        {
+          "type": "HeroCard",
+          "title": "التحدي اللانهائي (Endless Challenge)",
+          "subtitle": "مولد بالذكاء الاصطناعي",
+          "span": "full",
+          "style": "GlassCard with Neon Teal glow"
+        },
+        {
+          "type": "CategoryGrid",
+          "items": [
+            "ثقافة عامة (General Culture)",
+            "تاريخ (History)",
+            "علوم وتكنولوجيا (Science & Tech)",
+            "رياضة (Sports)",
+            "أدب وفنون (Arts & Literature)"
+          ],
+          "layout": "2 columns. Each card uses GlassCard styling with an icon."
+        }
+      ]
+    },
+    "Difficulty_Selection": {
+      "layout": "Bottom Sheet or Modal over Home screen.",
+      "elements": [
+        { "level": "سهل (Easy)", "color": "#00FCE3" },
+        { "level": "متوسط (Medium)", "color": "#FFD700" },
+        { "level": "صعب (Hard)", "color": "#FF2E63" }
+      ]
+    },
+    "Quiz_Gameplay": {
+      "layout": "Immersive full-screen. No bottom tab bar.",
+      "top_bar": {
+        "left": "Lives indicator (Heart icons in Gold/Teal)",
+        "center": "Countdown Timer (Circular Progress in Neon Teal)",
+        "right": "Current Score"
+      },
+      "body": {
+        "question_text": "H2 size, centered, streaming text reveal animation.",
+        "options": "4 vertical QuizOptionButtons."
+      }
+    },
+    "Results": {
+      "layout": "Centered celebration screen.",
+      "elements": [
+        { "type": "Animation", "desc": "Gold particles / Confetti dropping" },
+        { "type": "ScoreDisplay", "desc": "Massive typography for final score" },
+        { "type": "Stars", "desc": "3 Gold Stars scaling in sequentially" },
+        { "type": "Buttons", "desc": "Play Again (Primary), Leaderboard (Outline)" }
+      ]
+    },
+    "About_Us": {
+      "layout": "Elegant scrollable page.",
+      "elements": [
+        { "type": "Title", "text": "من نحن (About Us)" },
+        { "type": "DeveloperCredit", "text": "المبرمج محمد عبدالرحمن", "style": "GlassCard with Gold border to highlight the developer", "icon": "Code / Star" }
+      ]
+    }
+  },
+  "animations": {
+    "screen_transition": "Fade through black or slide from bottom with high damping.",
+    "button_press": "Scale down to 0.95 using react-native-reanimated with spring physics.",
+    "correct_answer": "Option button flashes Neon Teal, background emits a subtle particle glow, text scales up 1.1x.",
+    "wrong_answer": "Option button flashes Electric Crimson, horizontal shake animation (translateX), haptic feedback."
+  },
+  "assets": {
+    "backgrounds": {
+      "abstract_purple": "https://images.unsplash.com/photo-1563089145-599997674d42?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzNTl8MHwxfHNlYXJjaHwzfHxkYXJrJTIwcHVycGxlJTIwYWJzdHJhY3QlMjB0ZXh0dXJlfGVufDB8fHx8MTc4MjM4OTczMHww&ixlib=rb-4.1.0&q=85",
+      "neon_teal_texture": "https://images.pexels.com/photos/11988668/pexels-photo-11988668.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "gold_particles": "https://images.pexels.com/photos/9665186/pexels-photo-9665186.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940"
+    }
+  },
+  "technical_notes": {
+    "rtl_setup": "MUST use `I18nManager.forceRTL(true)` and restart the app on first load if not set. Use React Native's logical properties (e.g., `marginStart`, `paddingEnd`) instead of `marginLeft`/`paddingRight`.",
+    "glassmorphism": "Avoid heavy shadow calculations on Android. Fallback to a semi-transparent solid color (`rgba(32, 18, 56, 0.8)`) if `expo-blur` performs poorly on low-end Android devices.",
+    "icons": "Use `@expo/vector-icons` (e.g., FontAwesome5 or MaterialCommunityIcons) for categories and UI actions."
+  }
+}
